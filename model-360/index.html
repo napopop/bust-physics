@@ -622,16 +622,22 @@
         vec3 albedo = mix(c0, c1, w);
         vec4 geom = mix(g0, g1, w);
 
-        float alpha = smoothstep(0.24, 0.86, geom.a);
-        // 境界の薄い白ハロー（無彩色高輝度の背景混入）をダーク背景時に自動除去
-        float edgeZone = 1.0 - smoothstep(0.55, 0.95, geom.a);
-        float whiteLike = smoothstep(0.76, 0.92, min(albedo.r, min(albedo.g, albedo.b)));
-        alpha *= (1.0 - edgeZone * whiteLike * uDarkBg * 0.85);
+        float alpha = smoothstep(0.26, 0.88, geom.a);
+        // 境界の薄い白ハロー＆腕と腰の間の白影ポケットをダーク背景時に自動クリーン（口元は保護）
+        float satCol = max(albedo.r, max(albedo.g, albedo.b)) - min(albedo.r, min(albedo.g, albedo.b));
+        float minCol = min(albedo.r, min(albedo.g, albedo.b));
+        float edgeZone = 1.0 - smoothstep(0.50, 0.96, geom.a);
+        float whiteLike = smoothstep(0.74, 0.90, minCol) * (1.0 - smoothstep(0.04, 0.12, satCol));
+        alpha *= (1.0 - edgeZone * whiteLike * uDarkBg * 0.92);
+        // 胴体下部の腕と腰の間の完全無彩色白ポケットも確実に抜く
+        float bodyZone = step(uv.y, 0.65);
+        float pureWhiteGap = smoothstep(0.84, 0.93, minCol) * (1.0 - smoothstep(0.025, 0.06, satCol));
+        alpha *= (1.0 - bodyZone * pureWhiteGap);
         if (uHeadless > 0.5) {
           // 首上端の柔らかなフェードアウト
           alpha *= smoothstep(0.645, 0.615, uv.y);
         }
-        if (alpha < 0.03) discard;
+        if (alpha < 0.04) discard;
 
         // 3D 単位法線ベクトル復元 (geom.r = Nx, geom.g = Ny)
         vec2 nXY = (geom.rg * 255.0 - 128.0) / 127.0;
@@ -1022,12 +1028,13 @@
     // ロード＆メインループ
     // =========================================================================
     async function boot() {
+      const ASSET_VER = "v7";
       const jobs = [];
       for (let i = 0; i < NUM_KEYS; i++) {
         const pad = String(i).padStart(2, "0");
-        jobs.push(loadTex(`./assets/col_${pad}.jpg`, false).then((t) => { colTextures[i] = t; }));
-        jobs.push(loadTex(`./assets/geom_${pad}.png`, true).then((t) => { geomTextures[i] = t; }));
-        jobs.push(loadTex(`./assets/flow_${pad}.png`, true).then((t) => { flowTextures[i] = t; }));
+        jobs.push(loadTex(`./assets/col_${pad}.jpg?${ASSET_VER}`, false).then((t) => { colTextures[i] = t; }));
+        jobs.push(loadTex(`./assets/geom_${pad}.png?${ASSET_VER}`, true).then((t) => { geomTextures[i] = t; }));
+        jobs.push(loadTex(`./assets/flow_${pad}.png?${ASSET_VER}`, true).then((t) => { flowTextures[i] = t; }));
       }
       await Promise.all(jobs);
       ready = true;
