@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Soft-Body Bikini Physics</title>
+  <title>3D Realistic Soft-Body Bikini Physics</title>
   <style>
     * {
       box-sizing: border-box;
@@ -18,10 +18,19 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 35%, #2a2438 0%, #14111d 65%, #0b0910 100%);
-      color: #f4eefc;
+      background: radial-gradient(ellipse at 50% 34%, #2c2434 0%, #17131e 58%, #0c0a11 100%);
+      color: #f6f0fa;
       font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
       touch-action: none;
+      transition: background 0.5s ease;
+    }
+
+    body.scene-beach {
+      background: radial-gradient(ellipse at 50% 25%, #3c5d78 0%, #1d2f44 58%, #101926 100%);
+    }
+
+    body.scene-night {
+      background: radial-gradient(ellipse at 50% 30%, #1c162b 0%, #0d0a16 62%, #050409 100%);
     }
 
     #canvas-wrap {
@@ -46,7 +55,7 @@
       cursor: grabbing;
     }
 
-    /* HUD オーバーレイ */
+    /* HUD */
     .hud-top {
       position: fixed;
       top: 14px;
@@ -62,24 +71,24 @@
 
     .glass {
       pointer-events: auto;
-      background: rgba(20, 16, 30, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(18, 14, 26, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
       border-radius: 14px;
-      padding: 12px 14px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      padding: 11px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
     }
 
     .stats-card {
-      min-width: 190px;
+      min-width: 196px;
     }
 
     .brand {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       letter-spacing: 0.08em;
-      color: #ff9ec7;
+      color: #ffa3c9;
       margin-bottom: 6px;
       display: flex;
       align-items: center;
@@ -88,20 +97,20 @@
     }
 
     .cup-badge {
-      background: linear-gradient(135deg, #ff5e9c, #ff8ab8);
+      background: linear-gradient(135deg, #ff5493, #ff85b5);
       color: #fff;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 800;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
     }
 
     .stat-row {
       display: flex;
       justify-content: space-between;
-      font-size: 0.78rem;
-      color: #d6cbe6;
-      margin-top: 4px;
+      font-size: 0.75rem;
+      color: #d6c8e4;
+      margin-top: 3px;
     }
 
     .stat-val {
@@ -111,8 +120,8 @@
     }
 
     .meter-wrap {
-      margin-top: 8px;
-      height: 6px;
+      margin-top: 7px;
+      height: 5px;
       background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       overflow: hidden;
@@ -121,32 +130,34 @@
     .meter-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #ff7eb3, #ff4d8d, #ffd166);
+      background: linear-gradient(90deg, #ff85b5, #ff4284, #ffd166);
       border-radius: 999px;
       transition: width 0.05s linear;
     }
 
     .top-actions {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .icon-btn {
-      background: rgba(20, 16, 30, 0.75);
+      background: rgba(18, 14, 26, 0.72);
       backdrop-filter: blur(10px);
-      color: #f4eefc;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f6f0fa;
+      border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.8rem;
+      padding: 7px 11px;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.15s ease, transform 0.1s ease;
     }
 
     .icon-btn:hover {
-      background: rgba(255, 110, 165, 0.28);
+      background: rgba(255, 96, 156, 0.28);
     }
 
     .icon-btn:active {
@@ -159,29 +170,30 @@
       bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(680px, calc(100% - 24px));
+      width: min(720px, calc(100% - 22px));
       z-index: 10;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
       transition: transform 0.25s ease, opacity 0.25s ease;
     }
 
     .panel.hidden {
-      transform: translate(-50%, 130%);
+      transform: translate(-50%, 135%);
       opacity: 0;
       pointer-events: none;
     }
 
     .section-label {
       font-size: 0.72rem;
-      color: #bfa9d9;
+      color: #c7b2de;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       margin-bottom: 5px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .cup-grid {
@@ -192,7 +204,7 @@
 
     .cup-btn {
       background: rgba(255, 255, 255, 0.08);
-      color: #f4eefc;
+      color: #f6f0fa;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 8px;
       padding: 7px 0;
@@ -203,20 +215,20 @@
     }
 
     .cup-btn:hover {
-      background: rgba(255, 126, 179, 0.24);
+      background: rgba(255, 110, 168, 0.24);
     }
 
     .cup-btn.active {
-      background: linear-gradient(135deg, #ff5e9c, #ff85b3);
-      border-color: #ffb8d4;
+      background: linear-gradient(135deg, #ff4f90, #ff85b5);
+      border-color: #ffc2dc;
       color: #fff;
-      box-shadow: 0 0 14px rgba(255, 94, 156, 0.45);
+      box-shadow: 0 0 14px rgba(255, 84, 147, 0.48);
     }
 
     .controls-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
       align-items: center;
       justify-content: space-between;
     }
@@ -228,12 +240,12 @@
     }
 
     .pill-btn {
-      background: rgba(255, 255, 255, 0.09);
-      color: #f4eefc;
+      background: rgba(255, 255, 255, 0.085);
+      color: #f6f0fa;
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.78rem;
+      padding: 6px 11px;
+      font-size: 0.75rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -244,9 +256,10 @@
     }
 
     .pill-btn.active {
-      background: #ff5e9c;
-      border-color: #ff9ec7;
+      background: #ff4f90;
+      border-color: #ffa6c9;
       color: #fff;
+      box-shadow: 0 0 10px rgba(255, 79, 144, 0.4);
     }
 
     .color-dots {
@@ -256,8 +269,8 @@
     }
 
     .color-dot {
-      width: 22px;
-      height: 22px;
+      width: 21px;
+      height: 21px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.35);
       cursor: pointer;
@@ -265,26 +278,26 @@
     }
 
     .color-dot:hover {
-      transform: scale(1.12);
+      transform: scale(1.14);
     }
 
     .color-dot.active {
       border-color: #fff;
-      transform: scale(1.18);
-      box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+      transform: scale(1.2);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
     }
 
     .hint-bar {
-      font-size: 0.72rem;
-      color: #bfa9d9;
+      font-size: 0.7rem;
+      color: #c2add9;
       text-align: center;
       opacity: 0.9;
     }
 
-    @media (max-width: 560px) {
+    @media (max-width: 580px) {
       .stats-card {
-        min-width: 155px;
-        padding: 9px 11px;
+        min-width: 154px;
+        padding: 8px 10px;
       }
       .cup-btn {
         font-size: 0.76rem;
@@ -292,14 +305,15 @@
       }
       .pill-btn {
         padding: 5px 9px;
-        font-size: 0.72rem;
+        font-size: 0.71rem;
       }
     }
   </style>
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
       }
     }
   </script>
@@ -310,27 +324,28 @@
   <div class="hud-top">
     <div class="glass stats-card">
       <div class="brand">
-        <span>SOFT PHYSICS</span>
+        <span>SOFT-BODY 3D</span>
         <span id="cupBadge" class="cup-badge">D CUP</span>
       </div>
       <div class="stat-row">
-        <span>質量 / 重み</span>
-        <span id="statMass" class="stat-val">1.15 kg</span>
+        <span>片側質量 / 固有振動</span>
+        <span id="statMass" class="stat-val">0.46 kg</span>
       </div>
       <div class="stat-row">
-        <span>張力 / やわらかさ</span>
-        <span id="statSoft" class="stat-val">標準</span>
+        <span>張力 / 弾性特性</span>
+        <span id="statSoft" class="stat-val">もちもち弾力</span>
       </div>
       <div class="stat-row">
         <span>タッチ回数</span>
         <span id="statTouches" class="stat-val">0</span>
       </div>
-      <div class="meter-wrap" title="揺れエネルギー">
+      <div class="meter-wrap" title="多ノード軟体揺れエネルギー">
         <div id="jiggleMeter" class="meter-fill"></div>
       </div>
     </div>
 
     <div class="top-actions">
+      <button id="lightModeBtn" class="icon-btn" type="button">照明: スタジオ</button>
       <button id="resetCamBtn" class="icon-btn" type="button">視点リセット</button>
       <button id="toggleUiBtn" class="icon-btn" type="button">UI 隠す</button>
     </div>
@@ -339,266 +354,409 @@
   <div id="controlPanel" class="glass panel">
     <div>
       <div class="section-label">
-        <span>カップサイズ選択（物理演算も連動して変化）</span>
-        <span id="cupDesc">バランス良くぷるんと揺れる</span>
+        <span>カップサイズ（形状・谷間・重力たわみ・7ノード軟体物理が連動）</span>
+        <span id="cupDesc">自然なティアドロップと心地よい波打ち</span>
       </div>
       <div id="cupGrid" class="cup-grid"></div>
     </div>
 
     <div class="controls-row">
       <div class="btn-group">
-        <button id="modeGrabBtn" class="pill-btn active" type="button">揉む・撫でる</button>
-        <button id="modePokeBtn" class="pill-btn" type="button">弾く・つつく</button>
-        <button id="actionJumpBtn" class="pill-btn" type="button">ジャンプ揺れ</button>
+        <button id="modeGrabBtn" class="pill-btn active" type="button">揉む・持ち上げ</button>
+        <button id="modePokeBtn" class="pill-btn" type="button">弾く・スラップ</button>
+        <button id="actionSqueezeBtn" class="pill-btn" type="button">両手で寄せる</button>
+        <button id="actionJumpBtn" class="pill-btn" type="button">ジャンプ</button>
+        <button id="actionJogBtn" class="pill-btn" type="button">ジョギング揺れ</button>
         <button id="actionShakeBtn" class="pill-btn" type="button">左右シェイク</button>
       </div>
 
-      <div class="color-dots" id="bikiniColors" title="ビキニの色"></div>
+      <div class="color-dots" id="bikiniColors" title="ビキニカラー"></div>
     </div>
 
     <div class="hint-bar">
-      胸をドラッグ / タップで直接タッチ・押し込み　｜　背景ドラッグでカメラ回転　｜　ホイールでズーム
+      胸をドラッグで持ち上げ・寄せ・押し込み（体積保存＋時間差波打ち） ｜ 背景ドラッグで視点回転 ｜ ホイールでズーム
     </div>
   </div>
 
   <script type="module">
     import * as THREE from "three";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-    // =========================================================
-    // カップサイズ別 物理プリセット（大きさ・重み・剛性・たわみ・減衰）
-    // =========================================================
+    // =========================================================================
+    // カップサイズ別 解剖学的形状 & 多ノード軟体物理プリセット (A〜I)
+    // =========================================================================
     const CUP_PRESETS = [
       {
-        cup: "A",
-        label: "A CUP",
-        desc: "小ぶりでハリが強く、小刻みにピタッと収束",
-        softText: "ハリ強め",
-        massDisplay: "0.28 kg",
-        radius: 0.215,
-        proj: 0.82,
-        spreadX: 0.285,
-        baseY: 0.22,
-        sag: 0.008,
-        mass: 0.42,
-        stiffness: 205,
-        damping: 12.2,
-        indentStrength: 0.24,
-        dragFollow: 0.45,
-        bikiniScale: 0.94
+        cup: "A", label: "A CUP",
+        desc: "小ぶりでハリが強く、素早く引き締まって収束",
+        softText: "ハリ強め・高反発",
+        massDisplay: "0.18 kg / 4.4Hz",
+        spreadX: 0.255, baseY: 0.215, width: 0.245, height: 0.235,
+        proj: 0.145, sag: 0.015, teardrop: 0.18, cleavagePull: 0.01,
+        mass: 0.38, stiffness: 255, coupling: 165, damping: 14.5,
+        nonlinear: 16, volumePush: 0.36, indentDepth: 0.055, viscosity: 16
       },
       {
-        cup: "B",
-        label: "B CUP",
-        desc: "ほどよい丸みと軽やかな弾力",
-        softText: "ややハリあり",
-        massDisplay: "0.42 kg",
-        radius: 0.25,
-        proj: 0.90,
-        spreadX: 0.295,
-        baseY: 0.21,
-        sag: 0.022,
-        mass: 0.58,
-        stiffness: 170,
-        damping: 10.4,
-        indentStrength: 0.34,
-        dragFollow: 0.56,
-        bikiniScale: 0.96
+        cup: "B", label: "B CUP",
+        desc: "華奢な丸みと軽やかな弾力感",
+        softText: "ハリあり・軽快",
+        massDisplay: "0.26 kg / 3.8Hz",
+        spreadX: 0.252, baseY: 0.208, width: 0.275, height: 0.265,
+        proj: 0.195, sag: 0.032, teardrop: 0.26, cleavagePull: 0.02,
+        mass: 0.52, stiffness: 210, coupling: 138, damping: 12.0,
+        nonlinear: 13, volumePush: 0.44, indentDepth: 0.075, viscosity: 14
       },
       {
-        cup: "C",
-        label: "C CUP",
-        desc: "自然な柔らかさで軽快にぷるん",
-        softText: "ちょうどいい",
-        massDisplay: "0.62 kg",
-        radius: 0.29,
-        proj: 0.98,
-        spreadX: 0.305,
-        baseY: 0.20,
-        sag: 0.042,
-        mass: 0.80,
-        stiffness: 138,
-        damping: 8.8,
-        indentStrength: 0.46,
-        dragFollow: 0.68,
-        bikiniScale: 0.98
+        cup: "C", label: "C CUP",
+        desc: "柔らかさと張りのバランスが絶妙",
+        softText: "やわらか弾力",
+        massDisplay: "0.36 kg / 3.3Hz",
+        spreadX: 0.248, baseY: 0.200, width: 0.305, height: 0.295,
+        proj: 0.250, sag: 0.056, teardrop: 0.35, cleavagePull: 0.035,
+        mass: 0.72, stiffness: 168, coupling: 112, damping: 9.8,
+        nonlinear: 11, volumePush: 0.54, indentDepth: 0.095, viscosity: 12
       },
       {
-        cup: "D",
-        label: "D CUP",
-        desc: "バランス良くぷるんと揺れる",
-        softText: "やわらか",
-        massDisplay: "0.90 kg",
-        radius: 0.335,
-        proj: 1.06,
-        spreadX: 0.312,
-        baseY: 0.19,
-        sag: 0.070,
-        mass: 1.10,
-        stiffness: 112,
-        damping: 7.3,
-        indentStrength: 0.58,
-        dragFollow: 0.80,
-        bikiniScale: 1.0
+        cup: "D", label: "D CUP",
+        desc: "自然なティアドロップと心地よい波打ち",
+        softText: "もちもち弾力",
+        massDisplay: "0.49 kg / 2.8Hz",
+        spreadX: 0.244, baseY: 0.192, width: 0.335, height: 0.325,
+        proj: 0.308, sag: 0.088, teardrop: 0.45, cleavagePull: 0.052,
+        mass: 0.98, stiffness: 134, coupling: 90, damping: 7.9,
+        nonlinear: 9.5, volumePush: 0.65, indentDepth: 0.118, viscosity: 10.5
       },
       {
-        cup: "E",
-        label: "E CUP",
-        desc: "しっかりしたボリュームと心地よい余韻",
-        softText: "もちもち",
-        massDisplay: "1.25 kg",
-        radius: 0.38,
-        proj: 1.14,
-        spreadX: 0.320,
-        baseY: 0.175,
-        sag: 0.105,
-        mass: 1.48,
-        stiffness: 90,
-        damping: 6.1,
-        indentStrength: 0.70,
-        dragFollow: 0.92,
-        bikiniScale: 1.02
+        cup: "E", label: "E CUP",
+        desc: "豊かな膨らみと下乳の自然な重み",
+        softText: "ぷるぷる・重み有",
+        massDisplay: "0.66 kg / 2.4Hz",
+        spreadX: 0.240, baseY: 0.184, width: 0.365, height: 0.355,
+        proj: 0.365, sag: 0.128, teardrop: 0.56, cleavagePull: 0.070,
+        mass: 1.32, stiffness: 106, coupling: 72, damping: 6.4,
+        nonlinear: 8.2, volumePush: 0.76, indentDepth: 0.142, viscosity: 9.0
       },
       {
-        cup: "F",
-        label: "F CUP",
-        desc: "重みのあるたわみと大きな揺れ幅",
-        softText: "ぷるぷる",
-        massDisplay: "1.68 kg",
-        radius: 0.425,
-        proj: 1.22,
-        spreadX: 0.328,
-        baseY: 0.16,
-        sag: 0.148,
-        mass: 1.95,
-        stiffness: 72,
-        damping: 5.0,
-        indentStrength: 0.84,
-        dragFollow: 1.04,
-        bikiniScale: 1.03
+        cup: "F", label: "F CUP",
+        desc: "深い谷間と時間差で伝わる肉感的な波打ち",
+        softText: "たぷん・高余韻",
+        massDisplay: "0.86 kg / 2.1Hz",
+        spreadX: 0.236, baseY: 0.175, width: 0.395, height: 0.382,
+        proj: 0.422, sag: 0.174, teardrop: 0.68, cleavagePull: 0.090,
+        mass: 1.72, stiffness: 84, coupling: 58, damping: 5.2,
+        nonlinear: 7.0, volumePush: 0.88, indentDepth: 0.168, viscosity: 7.8
       },
       {
-        cup: "G",
-        label: "G CUP",
-        desc: "たぷんと深く沈み込み、ゆったり波打つ",
-        softText: "たぷたぷ",
-        massDisplay: "2.20 kg",
-        radius: 0.47,
-        proj: 1.30,
-        spreadX: 0.336,
-        baseY: 0.145,
-        sag: 0.195,
-        mass: 2.55,
-        stiffness: 58,
-        damping: 4.2,
-        indentStrength: 0.98,
-        dragFollow: 1.16,
-        bikiniScale: 1.04
+        cup: "G", label: "G CUP",
+        desc: "重力でたわむ下乳と柔らかく沈み込む質感",
+        softText: "超やわらかたぷん",
+        massDisplay: "1.12 kg / 1.8Hz",
+        spreadX: 0.233, baseY: 0.166, width: 0.424, height: 0.410,
+        proj: 0.478, sag: 0.226, teardrop: 0.80, cleavagePull: 0.112,
+        mass: 2.22, stiffness: 67, coupling: 47, damping: 4.3,
+        nonlinear: 6.0, volumePush: 1.00, indentDepth: 0.195, viscosity: 6.8
       },
       {
-        cup: "H",
-        label: "H CUP",
-        desc: "圧倒的な質量感と止まらない大きな余韻",
-        softText: "超やわらか",
-        massDisplay: "2.85 kg",
-        radius: 0.515,
-        proj: 1.38,
-        spreadX: 0.345,
-        baseY: 0.128,
-        sag: 0.245,
-        mass: 3.25,
-        stiffness: 47,
-        damping: 3.5,
-        indentStrength: 1.12,
-        dragFollow: 1.28,
-        bikiniScale: 1.05
+        cup: "H", label: "H CUP",
+        desc: "圧倒的な質量感とゆったり続く多段バウンド",
+        softText: "重厚・とろける弾力",
+        massDisplay: "1.42 kg / 1.5Hz",
+        spreadX: 0.230, baseY: 0.156, width: 0.452, height: 0.436,
+        proj: 0.532, sag: 0.282, teardrop: 0.92, cleavagePull: 0.135,
+        mass: 2.82, stiffness: 53, coupling: 38, damping: 3.6,
+        nonlinear: 5.2, volumePush: 1.12, indentDepth: 0.222, viscosity: 6.0
       },
       {
-        cup: "I",
-        label: "I CUP",
-        desc: "極上の重厚ボディ、触れるだけでぶるるんっ",
-        softText: "極上たぷん",
-        massDisplay: "3.60 kg",
-        radius: 0.56,
-        proj: 1.46,
-        spreadX: 0.355,
-        baseY: 0.11,
-        sag: 0.30,
-        mass: 4.10,
-        stiffness: 38,
-        damping: 2.95,
-        indentStrength: 1.26,
-        dragFollow: 1.40,
-        bikiniScale: 1.06
+        cup: "I", label: "I CUP",
+        desc: "極上のボリューム、触れるだけで深く波打つ",
+        softText: "極上たぷたぷ",
+        massDisplay: "1.78 kg / 1.3Hz",
+        spreadX: 0.228, baseY: 0.146, width: 0.480, height: 0.462,
+        proj: 0.585, sag: 0.342, teardrop: 1.04, cleavagePull: 0.158,
+        mass: 3.55, stiffness: 42, coupling: 31, damping: 3.0,
+        nonlinear: 4.5, volumePush: 1.24, indentDepth: 0.250, viscosity: 5.2
       }
     ];
 
     const BIKINI_COLORS = [
-      { name: "チェリーピンク", color: 0xff4f8b, sheen: 0xffa6c6 },
-      { name: "ピュアホワイト", color: 0xf7f5fa, sheen: 0xffffff },
-      { name: "クリムゾン", color: 0xd92647, sheen: 0xff708a },
-      { name: "ミッドナイト", color: 0x22222c, sheen: 0x5c5c75 },
-      { name: "スカイブルー", color: 0x45b6fe, sheen: 0xa8e0ff },
-      { name: "ラベンダー", color: 0xa678f5, sheen: 0xd9c2ff }
+      { name: "ローズピンク", color: 0xe84a83, sheen: 0xffb3cf, accent: 0xffe4ee },
+      { name: "パールホワイト", color: 0xf6f3f2, sheen: 0xffffff, accent: 0xebe3df },
+      { name: "ディープクリムゾン", color: 0xb81d3a, sheen: 0xff708a, accent: 0x5c0c1c },
+      { name: "ジェットブラック", color: 0x1b1b22, sheen: 0x62627a, accent: 0x383846 },
+      { name: "アクアブルー", color: 0x2ca9e8, sheen: 0xaee6ff, accent: 0xdff5ff },
+      { name: "エメラルドミント", color: 0x26b89a, sheen: 0x9cf2df, accent: 0xd4fff5 }
     ];
 
-    // =========================================================
-    // Three.js 基本セットアップ
-    // =========================================================
+    // =========================================================================
+    // プロシージャル高精細テクスチャ生成（リアルな肌＆リブ水着生地）
+    // =========================================================================
+    function createSkinTextures() {
+      const w = 1024;
+      const h = 1024;
+
+      // 1. Albedo（肌の血色・鎖骨・谷間・アンダーバストの自然な陰影）
+      const albCanvas = document.createElement("canvas");
+      albCanvas.width = w;
+      albCanvas.height = h;
+      const aCtx = albCanvas.getContext("2d");
+
+      // ベース肌色グラデーション（デコルテは明るく透き通る、下部はわずかに暖かく）
+      const baseGrad = aCtx.createLinearGradient(0, 0, 0, h);
+      baseGrad.addColorStop(0.0, "#f9d6c2");
+      baseGrad.addColorStop(0.35, "#f7ceba");
+      baseGrad.addColorStop(0.68, "#f3c7b1");
+      baseGrad.addColorStop(1.0, "#efc1aa");
+      aCtx.fillStyle = baseGrad;
+      aCtx.fillRect(0, 0, w, h);
+
+      // u=0.25 が正面 (+z, theta=PI/2)、v=0(下部) -> v=1(首上端) だが Canvas は y=0 が上端(v=1)
+      const frontX = w * 0.25;
+
+      /** 肌の柔らかな血色・陰影スポットを描画 */
+      function paintBlush(cx, cy, rx, ry, rgbaInner, rgbaOuter = "rgba(240,160,140,0)") {
+        aCtx.save();
+        aCtx.translate(cx, cy);
+        aCtx.scale(rx, ry);
+        const g = aCtx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+        g.addColorStop(0, rgbaInner);
+        g.addColorStop(1, rgbaOuter);
+        aCtx.fillStyle = g;
+        aCtx.beginPath();
+        aCtx.arc(0, 0, 1, 0, Math.PI * 2);
+        aCtx.fill();
+        aCtx.restore();
+      }
+
+      // 鎖骨まわりの透明感ハイライトとほんのりした血色
+      paintBlush(frontX, h * 0.23, 150, 42, "rgba(255, 224, 210, 0.34)");
+      paintBlush(frontX - 75, h * 0.20, 68, 22, "rgba(222, 146, 134, 0.14)");
+      paintBlush(frontX + 75, h * 0.20, 68, 22, "rgba(222, 146, 134, 0.14)");
+
+      // 胸の上部（デコルテ）の柔らかなツヤ・血色
+      paintBlush(frontX - 64, h * 0.38, 72, 65, "rgba(255, 212, 198, 0.25)");
+      paintBlush(frontX + 64, h * 0.38, 72, 65, "rgba(255, 212, 198, 0.25)");
+
+      // 谷間とアンダーバスト付近のほんのり温かみのある血色陰影
+      paintBlush(frontX, h * 0.44, 28, 74, "rgba(205, 118, 108, 0.20)");
+      paintBlush(frontX - 66, h * 0.50, 66, 26, "rgba(198, 116, 105, 0.18)");
+      paintBlush(frontX + 66, h * 0.50, 66, 26, "rgba(198, 116, 105, 0.18)");
+
+      // おへそ＆下腹部の繊細な陰影
+      paintBlush(frontX, h * 0.78, 16, 20, "rgba(182, 112, 98, 0.26)");
+      paintBlush(frontX, h * 0.68, 24, 95, "rgba(206, 136, 122, 0.10)");
+
+      // 背骨ラインの柔らかな陰影 (背面は u=0.75)
+      paintBlush(w * 0.75, h * 0.52, 26, 220, "rgba(192, 122, 108, 0.15)");
+
+      // 微細な肌のキメ・色むらノイズ
+      const imgData = aCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      // 2. Bump（微細な毛穴・肌のキメ） & 3. Roughness（部位ごとの自然なツヤ差）
+      const bumpCanvas = document.createElement("canvas");
+      bumpCanvas.width = w;
+      bumpCanvas.height = h;
+      const bCtx = bumpCanvas.getContext("2d");
+      const bImg = bCtx.createImageData(w, h);
+      const bData = bImg.data;
+
+      const roughCanvas = document.createElement("canvas");
+      roughCanvas.width = w;
+      roughCanvas.height = h;
+      const rCtx = roughCanvas.getContext("2d");
+      const rImg = rCtx.createImageData(w, h);
+      const rData = rImg.data;
+
+      // 決定論的疑似乱数で自然なキメを生成
+      let seed = 1337;
+      function rand() {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      }
+
+      for (let y = 0; y < h; y++) {
+        const ny = y / h;
+        // デコルテ・バスト上部は少ししっとり艶やか、腰や脇は柔らかマット
+        const glossZone = Math.exp(-Math.pow((ny - 0.36) / 0.18, 2));
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const n1 = rand() - 0.5;
+          const n2 = Math.sin(x * 0.19 + y * 0.13) * Math.cos(y * 0.23 - x * 0.11) * 0.5;
+
+          // Albedo の極めて繊細なゆらぎ
+          data[i] = Math.min(255, Math.max(0, data[i] + n1 * 4.2 + n2 * 1.8));
+          data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + n1 * 3.4 + n2 * 1.4));
+          data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + n1 * 3.0 + n2 * 1.2));
+
+          // Bump（滑らかなマイクロキメ）
+          const bv = Math.min(255, Math.max(0, 128 + n1 * 36 + n2 * 22));
+          bData[i] = bData[i + 1] = bData[i + 2] = bv;
+          bData[i + 3] = 255;
+
+          // Roughness（0.37〜0.50 相当の自然な肌の質感）
+          const baseRough = 0.47 - glossZone * 0.095 + n1 * 0.04;
+          const rv = Math.min(255, Math.max(0, Math.round(baseRough * 255)));
+          rData[i] = rData[i + 1] = rData[i + 2] = rv;
+          rData[i + 3] = 255;
+        }
+      }
+
+      aCtx.putImageData(imgData, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      const map = new THREE.CanvasTexture(albCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.ClampToEdgeWrapping;
+      map.anisotropy = 4;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(3, 3);
+
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.wrapS = THREE.RepeatWrapping;
+      roughnessMap.wrapT = THREE.ClampToEdgeWrapping;
+
+      return { map, bumpMap, roughnessMap };
+    }
+
+    /** 水着のリブ編み生地テクスチャ（マイクロ織り目＆柔らか光沢） */
+    function createFabricTextures() {
+      const size = 256;
+      const bumpCanvas = document.createElement("canvas");
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const ctx = bumpCanvas.getContext("2d");
+      const img = ctx.createImageData(size, size);
+      const d = img.data;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          // 細かい縦リブ編み＋横糸の織りパターン
+          const rib = Math.sin((x / size) * Math.PI * 2 * 28) * 0.55;
+          const weft = Math.sin((y / size) * Math.PI * 2 * 56) * 0.22;
+          const weave = Math.sin(((x + y) / size) * Math.PI * 2 * 40) * 0.14;
+          const v = Math.min(255, Math.max(0, Math.round(128 + (rib + weft + weave) * 95)));
+          d[i] = d[i + 1] = d[i + 2] = v;
+          d[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(3.5, 3.5);
+      return { bumpMap };
+    }
+
+    // =========================================================================
+    // Three.js シーン・スタジオ環境マップ（IBL）・ライティング
+    // =========================================================================
     const container = document.getElementById("canvas-wrap");
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(
-      36,
+      34,
       window.innerWidth / window.innerHeight,
-      0.1,
-      50
+      0.05,
+      40
     );
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
-    // ライティング（肌と立体感が綺麗に見えるスタジオ照明）
-    const hemiLight = new THREE.HemisphereLight(0xfff4eb, 0x3b2c4d, 0.95);
+    // リアルなスタジオ反射環境マップ（IBL）
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+    scene.environmentIntensity = 0.42;
+    roomEnv.dispose();
+    pmrem.dispose();
+
+    // 3点＋暖色SSS補助ライト
+    const hemiLight = new THREE.HemisphereLight(0xfff5ec, 0x3c2c4a, 0.72);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff5ea, 1.55);
-    keyLight.position.set(2.4, 3.2, 3.8);
+    const keyLight = new THREE.DirectionalLight(0xfff1e4, 1.55);
+    keyLight.position.set(2.2, 3.0, 3.6);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 12;
+    keyLight.shadow.camera.left = -1.6;
+    keyLight.shadow.camera.right = 1.6;
+    keyLight.shadow.camera.top = 1.6;
+    keyLight.shadow.camera.bottom = -1.6;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.015;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xffd6e8, 0.65);
-    fillLight.position.set(-2.8, 1.2, 2.5);
-    scene.add(fillLight);
+    // 肌の内側から透けるような暖かみのあるフィルライト
+    const sssFillLight = new THREE.DirectionalLight(0xffb5a3, 0.72);
+    sssFillLight.position.set(-2.4, 0.4, 2.2);
+    scene.add(sssFillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xa8c8ff, 0.95);
-    rimLight.position.set(0.2, 2.4, -3.5);
+    // 輪郭を美しく浮かび上がらせるリムライト
+    const rimLight = new THREE.DirectionalLight(0xd2e4ff, 1.05);
+    rimLight.position.set(-0.6, 2.3, -3.2);
     scene.add(rimLight);
 
-    // マテリアル（柔らかな質感の肌・ビキニ布地）
+    // 下乳や谷間が真っ暗に潰れない柔らかなバウンスライト
+    const bounceLight = new THREE.PointLight(0xffcdb8, 0.48, 6);
+    bounceLight.position.set(0, -1.1, 1.6);
+    scene.add(bounceLight);
+
+    // マテリアル生成
+    const skinTex = createSkinTextures();
+    const fabricTex = createFabricTextures();
+
     const skinMaterial = new THREE.MeshPhysicalMaterial({
-      color: 0xffd5be,
-      roughness: 0.44,
+      map: skinTex.map,
+      bumpMap: skinTex.bumpMap,
+      bumpScale: 0.0022,
+      roughnessMap: skinTex.roughnessMap,
+      roughness: 0.92,
       metalness: 0.0,
-      clearcoat: 0.14,
-      clearcoatRoughness: 0.55,
-      sheen: 0.35,
-      sheenRoughness: 0.7,
-      sheenColor: new THREE.Color(0xffe7dc)
+      clearcoat: 0.12,
+      clearcoatRoughness: 0.48,
+      sheen: 0.42,
+      sheenRoughness: 0.65,
+      sheenColor: new THREE.Color(0xffdfd2)
     });
+
+    // 安全なサブサーフェス・スキャタリング風ラップ光沢をシェーダーに追加
+    skinMaterial.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <dithering_fragment>",
+        `
+        // 肌の表面下散乱（バンプ反映済み法線による柔らかな暖色ピーチファズと血色ラップ）
+        vec3 sssNormal = normalize(normal);
+        vec3 sssView = normalize(vViewPosition);
+        float sssFresnel = pow(1.0 - max(dot(sssNormal, sssView), 0.0), 2.3);
+        gl_FragColor.rgb += vec3(0.18, 0.062, 0.048) * sssFresnel * 0.58;
+        #include <dithering_fragment>
+        `
+      );
+    };
 
     const bikiniMaterial = new THREE.MeshPhysicalMaterial({
       color: BIKINI_COLORS[0].color,
-      roughness: 0.42,
-      metalness: 0.04,
-      sheen: 0.65,
+      bumpMap: fabricTex.bumpMap,
+      bumpScale: 0.0048,
+      roughness: 0.52,
+      metalness: 0.02,
+      sheen: 0.78,
       sheenRoughness: 0.45,
       sheenColor: new THREE.Color(BIKINI_COLORS[0].sheen),
       side: THREE.DoubleSide
@@ -606,142 +764,493 @@
 
     const stringMaterial = new THREE.MeshPhysicalMaterial({
       color: BIKINI_COLORS[0].color,
+      bumpMap: fabricTex.bumpMap,
+      bumpScale: 0.003,
       roughness: 0.48,
       metalness: 0.02,
-      sheen: 0.4,
+      sheen: 0.55,
       sheenColor: new THREE.Color(BIKINI_COLORS[0].sheen)
     });
 
-    // ルートグループ（ジャンプ揺れやシェイクで体全体も連動させる）
+    const goldMaterial = new THREE.MeshStandardMaterial({
+      color: 0xf4cf84,
+      roughness: 0.22,
+      metalness: 0.92
+    });
+
     const bodyGroup = new THREE.Group();
     scene.add(bodyGroup);
 
-    // =========================================================
-    // 上半身トルソー（顔なし）のプロシージャル生成
-    // =========================================================
-    function createTorsoMesh() {
-      const radialSegs = 64;
-      const heightSegs = 64;
-      const yMin = -1.08; // 骨盤・下腹部あたり
-      const yMax = 1.06;  // 首の途中（顔なし）
+    // =========================================================================
+    // 数学ヘルパー：滑らかな補間・解剖学的ベース上半身（継ぎ目ゼロの一体曲面）
+    // =========================================================================
+    function smoothstep(edge0, edge1, x) {
+      const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
 
+    function smootherstep(edge0, edge1, x) {
+      const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+
+    /**
+     * 胸壁（バストを乗せる前の繊細な女性上半身トルソー）の表面座標を評価
+     * @param {number} y - 高さ (-1.06 .. 1.02)
+     * @param {number} theta - 角度 (0:+x, PI/2:+z正面, PI:-x, 3PI/2:-z背中)
+     * @param {THREE.Vector3} out - 出力ベクトル
+     */
+    function evalBaseTorso(y, theta, out) {
+      const cosT = Math.cos(theta); // 左右
+      const sinT = Math.sin(theta); // 前後 (+1が正面)
+
+      // 女性らしい華奢な首・なで肩・胸郭・くびれウエスト・柔らかい腰のプロファイル
+      let rx = 0.44;
+      let rz = 0.30;
+      let zShift = 0.0;
+
+      if (y >= 0.74) {
+        // 首（顔は無し・首の途中で滑らかに終わる）
+        const t = smootherstep(0.74, 0.94, y);
+        rx = THREE.MathUtils.lerp(0.28, 0.148, t);
+        rz = THREE.MathUtils.lerp(0.20, 0.155, t);
+        zShift = THREE.MathUtils.lerp(-0.025, -0.048, t);
+      } else if (y >= 0.50) {
+        // 僧帽筋〜なだらかな肩〜鎖骨ライン
+        const t = smootherstep(0.50, 0.74, y);
+        rx = THREE.MathUtils.lerp(0.565, 0.28, t);
+        rz = THREE.MathUtils.lerp(0.295, 0.20, t);
+        zShift = THREE.MathUtils.lerp(0.008, -0.025, t);
+      } else if (y >= 0.02) {
+        // 胸郭（脇下からアンダーバストにかけて優しく細くなる）
+        const t = (y - 0.02) / 0.48;
+        const s = smootherstep(0, 1, t);
+        rx = THREE.MathUtils.lerp(0.428, 0.565, Math.pow(s, 0.9));
+        rz = 0.292 + 0.024 * Math.sin(t * Math.PI);
+        zShift = 0.012 + 0.014 * Math.sin(t * Math.PI);
+      } else if (y >= -0.44) {
+        // 肋骨下〜くびれたウエスト
+        const t = (y - -0.44) / 0.46;
+        const w = Math.sin(t * Math.PI * 0.5);
+        rx = THREE.MathUtils.lerp(0.352, 0.428, w);
+        rz = THREE.MathUtils.lerp(0.242, 0.292, w);
+        zShift = THREE.MathUtils.lerp(-0.022, 0.012, w);
+      } else {
+        // ウエスト〜骨盤・ヒップ上部への女性らしい広がり
+        const t = (y - -1.06) / (-0.44 - -1.06);
+        const h = Math.pow(1 - t, 1.25);
+        rx = 0.352 + 0.228 * h;
+        rz = 0.242 + 0.118 * h;
+        zShift = -0.022 - 0.036 * h;
+      }
+
+      // 横断面を少し自然な人間らしい楕円〜角丸四角形寄りに補正
+      const chestBox = 1.0 + 0.035 * Math.pow(Math.sin(2 * theta), 2) * smoothstep(-0.2, 0.5, y);
+      rx *= chestBox;
+
+      // 解剖学的ディテール：
+      // 1. 鎖骨のほのかな隆起とくぼみ
+      const collarSide = smoothstep(0.12, 0.35, Math.abs(cosT)) * (1 - smoothstep(0.68, 0.90, Math.abs(cosT)));
+      const collarY = 0.615 + 0.03 * Math.abs(cosT);
+      const collarWave = Math.exp(-Math.pow((y - collarY) / 0.026, 2)) * 0.016
+                       - Math.exp(-Math.pow((y - (collarY + 0.042)) / 0.032, 2)) * 0.014;
+      const collarFront = smoothstep(0.35, 0.85, sinT);
+      const collarDelta = collarWave * collarSide * collarFront;
+
+      // 2. 胸鎖乳突筋（首元の繊細なV字ライン）
+      const neckMask = smoothstep(0.64, 0.78, y) * (1 - smoothstep(0.95, 1.02, y));
+      const scmLine = Math.exp(-Math.pow((Math.abs(cosT) - (0.16 + (y - 0.68) * 1.1)) / 0.14, 2));
+      const scmDelta = neckMask * scmLine * smoothstep(0.2, 0.8, sinT) * 0.008;
+
+      // 3. 背骨の縦溝＆肩甲骨の柔らかな起伏（背面）
+      const backMask = smoothstep(-0.45, -0.88, sinT);
+      const spineGroove = backMask * Math.exp(-Math.pow(cosT / 0.18, 2)) * 0.028 * smoothstep(-0.95, 0.55, y);
+      const scapula = smoothstep(-0.25, -0.78, sinT)
+                    * Math.exp(-Math.pow((Math.abs(cosT) - 0.44) / 0.22, 2))
+                    * Math.exp(-Math.pow((y - 0.36) / 0.17, 2)) * 0.022;
+
+      // 4. 腹直筋の柔らかな縦ラインとお腹のふくらみ・おへそ（前面下部）
+      const frontMask = smoothstep(0.25, 0.85, sinT);
+      const bellySoft = frontMask * Math.exp(-Math.pow((y + 0.66) / 0.28, 2)) * Math.pow(Math.max(0, sinT), 1.4) * 0.028;
+      const lineaAlba = frontMask * Math.exp(-Math.pow(cosT / 0.11, 2)) * smoothstep(-0.62, -0.15, y) * (1 - smoothstep(-0.15, 0.08, y)) * 0.009;
+      const navelDist = Math.hypot(cosT * rx, (y + 0.62) * 0.82);
+      const navelDent = frontMask * Math.exp(-Math.pow(navelDist / 0.036, 2)) * 0.024;
+
+      // 5. 肋骨下のほのかなカーブ
+      const ribShade = frontMask * Math.exp(-Math.pow((y + 0.15) / 0.10, 2)) * Math.exp(-Math.pow((Math.abs(cosT) - 0.48) / 0.24, 2)) * 0.008;
+
+      // 6. 腰のくびれ（ヒップの自然な丸み）
+      const hipRoundBack = smoothstep(-0.1, -0.85, sinT) * smoothstep(-0.42, -1.02, y) * 0.055;
+
+      const x = cosT * rx;
+      const zRadius = rz + collarDelta + scmDelta - spineGroove + scapula + bellySoft - lineaAlba - navelDent + ribShade + hipRoundBack;
+      const z = sinT * zRadius + zShift;
+
+      out.set(x, y, z);
+    }
+
+    // =========================================================================
+    // 多ノード結合軟体物理クラス（左右それぞれ 7 ノード）
+    // =========================================================================
+    // ローカル相対位置 (u: 外側+, v: 上+, w: 前+)
+    const NODE_LAYOUT = [
+      { name: "core",     u:  0.00, v: -0.05, w: 0.48, massMul: 1.25, flex: 0.72, anchorMul: 1.10 },
+      { name: "tip",      u:  0.04, v: -0.12, w: 1.00, massMul: 1.00, flex: 1.00, anchorMul: 0.82 },
+      { name: "upper",    u:  0.00, v:  0.55, w: 0.42, massMul: 0.72, flex: 0.58, anchorMul: 1.35 },
+      { name: "lower",    u:  0.02, v: -0.62, w: 0.66, massMul: 1.18, flex: 0.96, anchorMul: 0.78 },
+      { name: "inner",    u: -0.58, v: -0.08, w: 0.64, massMul: 0.88, flex: 0.82, anchorMul: 0.95 },
+      { name: "outer",    u:  0.60, v: -0.10, w: 0.56, massMul: 0.90, flex: 0.85, anchorMul: 0.92 },
+      { name: "midFront", u:  0.02, v: -0.34, w: 0.88, massMul: 1.05, flex: 0.95, anchorMul: 0.85 }
+    ];
+
+    // ノード間カップリングエッジ（波動伝播・せん断・構造結合）
+    const NODE_EDGES = [
+      [0, 1, 1.15], [0, 2, 1.05], [0, 3, 1.10], [0, 4, 1.00], [0, 5, 1.00], [0, 6, 1.15],
+      [1, 2, 0.85], [1, 4, 0.90], [1, 5, 0.90], [1, 6, 1.25],
+      [6, 3, 1.20], [6, 4, 0.85], [6, 5, 0.85],
+      [2, 4, 0.65], [2, 5, 0.65],
+      [3, 4, 0.75], [3, 5, 0.75]
+    ];
+
+    class SoftBustRig {
+      constructor(side) {
+        this.side = side; // -1: 向かって左, +1: 向かって右
+        this.nodes = NODE_LAYOUT.map((def) => ({
+          def,
+          restPos: new THREE.Vector3(),
+          disp: new THREE.Vector3(),
+          vel: new THREE.Vector3(),
+          force: new THREE.Vector3()
+        }));
+
+        // 局所タッチ圧（粘弾性ディフォーメーション）
+        this.touchWorld = new THREE.Vector3();
+        this.touchVec = new THREE.Vector3();
+        this.touchTargetVec = new THREE.Vector3();
+        this.touchActive = 0;
+      }
+
+      /** カップサイズに応じて各ノードの基準座標を更新 */
+      updateRestPositions(preset) {
+        const cx = this.side * (preset.spreadX - preset.cleavagePull * 0.45);
+        const cy = preset.baseY;
+        const baseZ = 0.285;
+        for (const node of this.nodes) {
+          const d = node.def;
+          const x = cx + this.side * d.u * preset.width * 0.55;
+          const y = cy + d.v * preset.height * 0.55 - preset.sag * Math.pow(d.w, 1.35) * 0.85;
+          const z = baseZ + d.w * preset.proj;
+          node.restPos.set(x, y, z);
+        }
+      }
+
+      /** 特定のワールド座標付近に集中インパルス（波打ち発生源）を加える */
+      applyImpulseAt(worldPoint, ix, iy, iz, radiusScale = 1.0) {
+        const invMassBase = 1 / currentPreset.mass;
+        const influenceR = Math.max(0.18, currentPreset.width * 0.72 * radiusScale);
+        const r2 = influenceR * influenceR;
+
+        for (const node of this.nodes) {
+          const distSq = node.restPos.distanceToSquared(worldPoint);
+          const w = 0.25 + 0.75 * Math.exp(-distSq / (r2 * 0.7));
+          const m = invMassBase / node.def.massMul;
+          node.vel.x += ix * w * m;
+          node.vel.y += iy * w * m;
+          node.vel.z += iz * w * m;
+        }
+      }
+
+      /** 全体にインパルスを加える */
+      applyGlobalImpulse(ix, iy, iz) {
+        const invMassBase = 1 / currentPreset.mass;
+        for (const node of this.nodes) {
+          const m = (invMassBase / node.def.massMul) * node.def.flex;
+          node.vel.x += ix * m;
+          node.vel.y += iy * m;
+          node.vel.z += iz * m;
+        }
+      }
+    }
+
+    const leftRig = new SoftBustRig(-1);
+    const rightRig = new SoftBustRig(1);
+    const rigs = [leftRig, rightRig];
+
+    // =========================================================================
+    // シームレス一体上半身＋バスト曲面メッシュの構築
+    // =========================================================================
+    const U_SEGS = 192;
+    const V_SEGS = 152;
+    const Y_MIN = -1.06;
+    const Y_MAX = 1.02;
+
+    /** V パラメータ (0..1) を胸・デコルテ領域に高密度集中するよう非線形マッピング */
+    function mapVToY(v) {
+      // y ∈ [-0.28, 0.58] 付近に多くの分割を割いてポリゴン感を完全に消す
+      const warped = v - 0.115 * Math.sin((v - 0.56) * Math.PI * 2) * Math.exp(-Math.pow((v - 0.56) / 0.36, 2));
+      return THREE.MathUtils.lerp(Y_MIN, Y_MAX, THREE.MathUtils.clamp(warped, 0, 1));
+    }
+
+    /** U パラメータ (0..1) を前面に少し密度を高めて角度 theta へ変換 */
+    function mapUToTheta(u) {
+      // u=0.25 が正面(PI/2) になるように微調整
+      const theta = u * Math.PI * 2;
+      return theta - 0.14 * Math.sin(theta - Math.PI * 0.5);
+    }
+
+    /**
+     * 胸壁上の点 P0 と角度 theta に対し、一体型バストの形状変位（シームレス隆起＋ティアドロップ＋下乳垂れ）を計算
+     * 同時に「どちらの胸にどれだけ属するか」「各物理ノード重み」も返す
+     */
+    function evalSeamlessBustDisplacement(p0, theta, preset, outDisp, outMeta) {
+      const sinT = Math.sin(theta);
+      if (sinT < -0.08) {
+        outDisp.set(0, 0, 0);
+        if (outMeta) { outMeta.side = 0; outMeta.flex = 0; }
+        return;
+      }
+
+      const frontFade = smootherstep(-0.08, 0.32, sinT);
+
+      // 左右それぞれのバスト寄与を計算
+      let bestH = 0;
+      let totalDx = 0;
+      let totalDy = 0;
+      let totalDz = 0;
+      let dominantSide = 0;
+      let leftH = 0;
+      let rightH = 0;
+
+      for (const side of [-1, 1]) {
+        const cx = side * preset.spreadX;
+        const cy = preset.baseY;
+
+        // 横・縦の正規化ローカル座標
+        let dx = (p0.x - cx) / preset.width;
+        let dy = (p0.y - cy) / preset.height;
+
+        // 外側へわずかに自然に開くカーブ、大きいカップほど内側の谷間へ迫る
+        const innerFactor = (p0.x * side < cx * side) ? (1.0 - preset.cleavagePull * 1.15) : 1.04;
+        dx *= innerFactor;
+
+        // 上部はなだらかにデコルテへ繋がるため縦の伸びを少し広く、下部は引き締まったアンダーバスト折り目
+        const vertScale = dy > 0 ? 1.16 : 0.88;
+        const dyScaled = dy / vertScale;
+
+        const r = Math.hypot(dx, dyScaled);
+        if (r < 1.25) {
+          // 滑らかな C2 連続の丸みプロファイル（ドーム＋ティアドロップ）
+          const core = 1.0 - smootherstep(0.0, 1.12, r);
+          // 頂点付近を丸く豊かにする半球寄りシェイピング
+          const dome = Math.pow(core, 0.72);
+
+          // ティアドロップ補正：上部はなだらか、下部はぷっくり丸く
+          const tearMod = 1.0 - preset.teardrop * 0.24 * Math.max(0, dyScaled)
+                              + preset.teardrop * 0.22 * Math.max(0, -dyScaled) * core;
+
+          // アンダーバスト（下乳）の自然な張り出し
+          const underFullness = Math.exp(-Math.pow((dyScaled + 0.42) / 0.36, 2))
+                              * Math.exp(-Math.pow(dx / 0.72, 2))
+                              * preset.teardrop * 0.16;
+
+          const h = Math.max(0, (dome * tearMod + underFullness) * frontFade);
+
+          if (side === -1) leftH = h;
+          else rightH = h;
+
+          if (h > bestH) {
+            bestH = h;
+            dominantSide = side;
+          }
+
+          // 法線に近い押し出し方向（前＋少し外側へ自然に開く）
+          const outwardX = side * (0.14 + 0.08 * dx) * preset.proj * Math.pow(h, 0.9);
+          // 谷間引き寄せ（大きいカップほど中央へふっくら寄る）
+          const cleavageShiftX = -side * preset.cleavagePull * 0.38 * Math.exp(-Math.pow((dx + side * 0.4) / 0.7, 2)) * h;
+          // 重力による下方向への垂れ込み（オーバーハング形成！）
+          const gravityDropY = -preset.sag * Math.pow(h, 1.32);
+          // 前方向への立体ボリューム
+          const forwardZ = preset.proj * h;
+
+          totalDx += outwardX + cleavageShiftX;
+          totalDy += gravityDropY;
+          totalDz += forwardZ;
+        }
+      }
+
+      // 谷間（x ≈ 0）での自然な切れ込み：左右が重なった中央ラインを繊細にくびれさせて Y 字の谷間を作る
+      if (leftH > 0.001 && rightH > 0.001) {
+        const overlap = Math.min(leftH, rightH);
+        const centerPinch = Math.exp(-Math.pow(p0.x / (0.045 + preset.width * 0.08), 2));
+        // 単純加算による膨らみすぎを抑え、くっきり美しい谷間の溝を刻む
+        totalDz -= overlap * preset.proj * (0.72 + 0.45 * centerPinch);
+        totalDy += overlap * preset.sag * 0.55;
+      }
+
+      outDisp.set(totalDx, totalDy, totalDz);
+      if (outMeta) {
+        outMeta.side = dominantSide;
+        outMeta.flex = Math.min(1, bestH * 1.15);
+        outMeta.leftWeight = leftH / (leftH + rightH + 1e-5);
+        outMeta.rightWeight = rightH / (leftH + rightH + 1e-5);
+      }
+    }
+
+    // 本体ジオメトリを構築
+    const bodyGeom = new THREE.BufferGeometry();
+    const rowLen = U_SEGS + 1;
+    const gridVertCount = (V_SEGS + 1) * rowLen;
+    // 上下キャップ中心 2頂点を含む
+    const totalVerts = gridVertCount + 2;
+
+    const basePositions = new Float32Array(totalVerts * 3); // 胸壁（バスト無し）
+    const restPositions = new Float32Array(totalVerts * 3); // 静止時（現カップ適用済）
+    const curPositions = new Float32Array(totalVerts * 3);  // 毎フレーム物理変形後
+    const uvs = new Float32Array(totalVerts * 2);
+    const vertThetas = new Float32Array(totalVerts);
+    const indices = [];
+
+    const tmpP0 = new THREE.Vector3();
+    for (let iv = 0; iv <= V_SEGS; iv++) {
+      const v = iv / V_SEGS;
+      const y = mapVToY(v);
+      for (let iu = 0; iu <= U_SEGS; iu++) {
+        const u = iu / U_SEGS;
+        const theta = mapUToTheta(u);
+        const idx = iv * rowLen + iu;
+        evalBaseTorso(y, theta, tmpP0);
+
+        basePositions[idx * 3] = tmpP0.x;
+        basePositions[idx * 3 + 1] = tmpP0.y;
+        basePositions[idx * 3 + 2] = tmpP0.z;
+        uvs[idx * 2] = u;
+        uvs[idx * 2 + 1] = v;
+        vertThetas[idx] = theta;
+      }
+    }
+
+    for (let iv = 0; iv < V_SEGS; iv++) {
+      for (let iu = 0; iu < U_SEGS; iu++) {
+        const a = iv * rowLen + iu;
+        const b = a + 1;
+        const c = a + rowLen;
+        const d = c + 1;
+        // 右手系で外向き法線 (+z 正面) になるワインディング
+        indices.push(a, d, b, a, c, d);
+      }
+    }
+
+    // 首の上端（顔なし）＆下端キャップ
+    const topCapIdx = gridVertCount;
+    basePositions[topCapIdx * 3] = 0;
+    basePositions[topCapIdx * 3 + 1] = Y_MAX + 0.008;
+    basePositions[topCapIdx * 3 + 2] = -0.048;
+    uvs[topCapIdx * 2] = 0.25;
+    uvs[topCapIdx * 2 + 1] = 1.0;
+
+    const topRow = V_SEGS * rowLen;
+    for (let iu = 0; iu < U_SEGS; iu++) {
+      indices.push(topCapIdx, topRow + iu + 1, topRow + iu);
+    }
+
+    const botCapIdx = gridVertCount + 1;
+    basePositions[botCapIdx * 3] = 0;
+    basePositions[botCapIdx * 3 + 1] = Y_MIN - 0.01;
+    basePositions[botCapIdx * 3 + 2] = -0.058;
+    uvs[botCapIdx * 2] = 0.25;
+    uvs[botCapIdx * 2 + 1] = 0.0;
+
+    for (let iu = 0; iu < U_SEGS; iu++) {
+      indices.push(botCapIdx, iu, iu + 1);
+    }
+
+    bodyGeom.setAttribute("position", new THREE.BufferAttribute(curPositions, 3));
+    bodyGeom.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    bodyGeom.setIndex(indices);
+
+    const bodyMesh = new THREE.Mesh(bodyGeom, skinMaterial);
+    bodyMesh.castShadow = true;
+    bodyMesh.receiveShadow = true;
+    bodyGroup.add(bodyMesh);
+
+    // =========================================================================
+    // なだらかな肩〜二の腕の上部（シームが目立たない高解像度スカルプト曲面）
+    // =========================================================================
+    function createSmoothArm(side) {
+      const radial = 48;
+      const lenSegs = 40;
       const geom = new THREE.BufferGeometry();
-      const positions = [];
-      const uvs = [];
-      const indices = [];
+      const pos = [];
+      const uv = [];
+      const idx = [];
 
-      /** 高さ y と角度 theta から滑らかな女性上半身の断面座標を計算 */
-      function evalTorsoPoint(y, theta) {
-        const cosT = Math.cos(theta); // 左右 (X)
-        const sinT = Math.sin(theta); // 前後 (Z: +が前面, -が背面)
+      // 肩の内部から三角筋を通って二の腕の途中まで滑らかに繋がる中心カーブ
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.40, 0.51, -0.015),
+        new THREE.Vector3(side * 0.56, 0.48, -0.02),
+        new THREE.Vector3(side * 0.64, 0.34, -0.03),
+        new THREE.Vector3(side * 0.68, 0.08, -0.042),
+        new THREE.Vector3(side * 0.72, -0.22, -0.048)
+      ]);
 
-        // 基本的な横幅(rx)と厚み(rz)を高さに沿って補間
-        let rx = 0.52;
-        let rz = 0.33;
-        let zOffset = 0.0;
+      const frames = curve.computeFrenetFrames(lenSegs, false);
 
-        if (y >= 0.78) {
-          // 首（顔は無し、滑らかに細くなる）
-          const t = (y - 0.78) / (yMax - 0.78);
-          const neckBlend = THREE.MathUtils.smoothstep(t, 0, 0.45);
-          rx = THREE.MathUtils.lerp(0.36, 0.175, neckBlend);
-          rz = THREE.MathUtils.lerp(0.24, 0.175, neckBlend);
-          zOffset = THREE.MathUtils.lerp(-0.02, -0.04, neckBlend);
-        } else if (y >= 0.56) {
-          // 僧帽筋〜肩〜鎖骨ライン
-          const t = (y - 0.56) / (0.78 - 0.56);
-          const s = t * t * (3 - 2 * t);
-          rx = THREE.MathUtils.lerp(0.67, 0.36, s);
-          rz = THREE.MathUtils.lerp(0.32, 0.24, s);
-          zOffset = THREE.MathUtils.lerp(0.0, -0.02, s);
-        } else if (y >= 0.05) {
-          // 胸郭（上部〜アンダーバスト）
-          const t = (y - 0.05) / (0.56 - 0.05);
-          rx = 0.52 + 0.15 * Math.pow(t, 1.3);
-          rz = 0.34 + 0.03 * Math.sin(t * Math.PI);
-          zOffset = 0.02 * Math.sin(t * Math.PI);
-        } else if (y >= -0.45) {
-          // 胸郭下〜くびれウエスト
-          const t = (y - -0.45) / (0.05 - -0.45);
-          const waistCurve = Math.sin(t * Math.PI * 0.5);
-          rx = 0.405 + 0.115 * waistCurve;
-          rz = 0.275 + 0.065 * waistCurve;
-          zOffset = -0.03 * (1 - waistCurve);
+      for (let il = 0; il <= lenSegs; il++) {
+        const t = il / lenSegs;
+        const center = curve.getPointAt(t);
+        const N = frames.normals[il];
+        const B = frames.binormals[il];
+
+        // 肩の丸み（三角筋）→ 華奢な二の腕へ自然な太さ変化
+        let rX = 0.165;
+        let rZ = 0.160;
+        if (t < 0.28) {
+          const s = smootherstep(0, 0.28, t);
+          rX = THREE.MathUtils.lerp(0.18, 0.158, s);
+          rZ = THREE.MathUtils.lerp(0.165, 0.152, s);
         } else {
-          // ウエスト〜骨盤・腰の広がり
-          const t = (y - yMin) / (-0.45 - yMin);
-          const hipExpand = Math.pow(1 - t, 1.35);
-          rx = 0.405 + 0.23 * hipExpand;
-          rz = 0.275 + 0.115 * hipExpand;
-          zOffset = -0.03 - 0.03 * hipExpand;
+          const s = (t - 0.28) / 0.72;
+          rX = THREE.MathUtils.lerp(0.158, 0.118, Math.pow(s, 0.85));
+          rZ = THREE.MathUtils.lerp(0.152, 0.116, Math.pow(s, 0.85));
         }
 
-        // 背骨のわずかな凹み（背面）
-        const backGroove = sinT < -0.5 ? Math.pow((-sinT - 0.5) / 0.5, 2) * 0.032 : 0;
-        // お腹の自然な丸みとおへそ付近のくぼみ（前面下部）
-        const bellySoft = (y < -0.25 && y > -0.95 && sinT > 0.2)
-          ? Math.sin(((y + 0.95) / 0.7) * Math.PI) * Math.pow(sinT, 1.5) * 0.03
-          : 0;
-        const navelDist = Math.hypot(cosT * rx, y + 0.62);
-        const navelDent = (sinT > 0.7 && navelDist < 0.075)
-          ? (1 - navelDist / 0.075) * 0.022
-          : 0;
+        // 末端を滑らかにすぼめて閉じる
+        if (t > 0.94) {
+          const capT = (t - 0.94) / 0.06;
+          const shrink = Math.cos(capT * Math.PI * 0.5);
+          rX *= shrink;
+          rZ *= shrink;
+        }
 
-        // 鎖骨のほのかな立体感
-        const collarDist = Math.abs(y - 0.62);
-        const collarRidge = (sinT > 0.45 && collarDist < 0.065 && Math.abs(cosT) > 0.18 && Math.abs(cosT) < 0.78)
-          ? Math.cos((collarDist / 0.065) * Math.PI * 0.5) * 0.014
-          : 0;
+        for (let ir = 0; ir <= radial; ir++) {
+          const u = ir / radial;
+          const ang = u * Math.PI * 2;
+          const ca = Math.cos(ang);
+          const sa = Math.sin(ang);
 
-        // 肩の丸み調整
-        const x = cosT * rx;
-        const z = sinT * (rz - backGroove + bellySoft - navelDent + collarRidge) + zOffset;
-        return [x, y, z];
-      }
-
-      for (let iy = 0; iy <= heightSegs; iy++) {
-        const v = iy / heightSegs;
-        const y = THREE.MathUtils.lerp(yMin, yMax, v);
-        for (let ix = 0; ix <= radialSegs; ix++) {
-          const u = ix / radialSegs;
-          const theta = u * Math.PI * 2;
-          const [x, py, z] = evalTorsoPoint(y, theta);
-          positions.push(x, py, z);
-          uvs.push(u, v);
+          const p = center.clone()
+            .addScaledVector(N, ca * rX)
+            .addScaledVector(B, sa * rZ);
+          pos.push(p.x, p.y, p.z);
+          uv.push(0.5 + u * 0.2, 0.6 - t * 0.3);
         }
       }
 
-      const row = radialSegs + 1;
-      for (let iy = 0; iy < heightSegs; iy++) {
-        for (let ix = 0; ix < radialSegs; ix++) {
-          const a = iy * row + ix;
+      const rRow = radial + 1;
+      for (let il = 0; il < lenSegs; il++) {
+        for (let ir = 0; ir < radial; ir++) {
+          const a = il * rRow + ir;
           const b = a + 1;
-          const c = a + row;
+          const c = a + rRow;
           const d = c + 1;
-          indices.push(a, b, d);
-          indices.push(a, d, c);
+          // 外向き法線 (+N) になるワインディング
+          idx.push(a, b, d, a, d, c);
         }
       }
 
-      // 首の上端と下端を滑らかに閉じるキャップ
-      const topCenterIdx = positions.length / 3;
-      positions.push(0, yMax + 0.005, -0.04);
-      uvs.push(0.5, 1);
-      const topRowStart = heightSegs * row;
-      for (let ix = 0; ix < radialSegs; ix++) {
-        indices.push(topCenterIdx, topRowStart + ix + 1, topRowStart + ix);
-      }
-
-      const botCenterIdx = positions.length / 3;
-      positions.push(0, yMin - 0.01, -0.06);
-      uvs.push(0.5, 0);
-      for (let ix = 0; ix < radialSegs; ix++) {
-        indices.push(botCenterIdx, ix, ix + 1);
-      }
-
-      geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geom.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-      geom.setIndex(indices);
+      geom.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geom.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      geom.setIndex(idx);
       geom.computeVertexNormals();
 
       const mesh = new THREE.Mesh(geom, skinMaterial);
@@ -750,458 +1259,669 @@
       return mesh;
     }
 
-    /** 肩〜二の腕の上部を自然に追加 */
-    function createShoulderArm(side) {
-      const group = new THREE.Group();
-      // 肩の丸み
-      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.195, 28, 24), skinMaterial);
-      shoulder.scale.set(0.95, 1.05, 0.9);
-      shoulder.position.set(side * 0.65, 0.50, -0.02);
-      shoulder.castShadow = true;
-      shoulder.receiveShadow = true;
-      group.add(shoulder);
+    bodyGroup.add(createSmoothArm(-1));
+    bodyGroup.add(createSmoothArm(1));
 
-      // 二の腕の上部
-      const armGeom = new THREE.CylinderGeometry(0.155, 0.132, 0.72, 28);
-      const arm = new THREE.Mesh(armGeom, skinMaterial);
-      arm.position.set(side * 0.74, 0.14, -0.04);
-      arm.rotation.z = side * 0.16;
-      arm.castShadow = true;
-      arm.receiveShadow = true;
-      group.add(arm);
-
-      // 二の腕の下端キャップ
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.132, 24, 16), skinMaterial);
-      cap.position.set(side * 0.80, -0.21, -0.04);
-      cap.scale.set(1, 0.45, 1);
-      group.add(cap);
-
-      return group;
-    }
-
-    /** ビキニボトム上部（腰回りのアクセント） */
-    function createBikiniBottomBand() {
-      const radialSegs = 64;
-      const heightSegs = 12;
-      const yMin = -1.07;
-      const yMax = -0.82;
+    // =========================================================================
+    // ビキニボトム上部（高解像度・滑らかなVカット＋サイド紐）
+    // =========================================================================
+    function createBikiniBottom() {
+      const uSeg = 128;
+      const vSeg = 18;
       const geom = new THREE.BufferGeometry();
-      const positions = [];
-      const indices = [];
+      const pos = [];
+      const uv = [];
+      const idx = [];
+      const p = new THREE.Vector3();
 
-      for (let iy = 0; iy <= heightSegs; iy++) {
-        const v = iy / heightSegs;
-        for (let ix = 0; ix <= radialSegs; ix++) {
-          const u = ix / radialSegs;
+      for (let iv = 0; iv <= vSeg; iv++) {
+        const v = iv / vSeg;
+        for (let iu = 0; iu <= uSeg; iu++) {
+          const u = iu / uSeg;
           const theta = u * Math.PI * 2;
-          const cosT = Math.cos(theta);
           const sinT = Math.sin(theta);
+          // 前面は色っぽいローライズVライン、サイドは少しハイレグ気味に上がる
+          const sideLift = Math.pow(Math.abs(Math.cos(theta)), 2.2) * 0.075;
+          const frontDip = sinT > 0 ? Math.pow(sinT, 1.8) * 0.095 : 0;
+          const yTop = -0.84 + sideLift - frontDip;
+          const y = THREE.MathUtils.lerp(Y_MIN + 0.005, yTop, v);
+          evalBaseTorso(y, theta, p);
 
-          // 前面中央が少しV字に下がるビキニボトムライン
-          const frontDrop = sinT > 0 ? Math.pow(sinT, 1.8) * 0.11 : 0;
-          const y = THREE.MathUtils.lerp(yMin, yMax - frontDrop, v);
-          const t = (y - -1.08) / (-0.45 - -1.08);
-          const hipExpand = Math.pow(Math.max(0, 1 - t), 1.35);
-          const rx = 0.405 + 0.23 * hipExpand + 0.012;
-          const rz = 0.275 + 0.115 * hipExpand + 0.012;
-          const zOffset = -0.03 - 0.03 * hipExpand;
-          positions.push(cosT * rx, y, sinT * rz + zOffset);
+          // 生地の厚み分だけ法線方向（外向き）へオフセット＋上端にわずかな縁取り立体感
+          const rimBump = v > 0.88 ? 0.0045 * Math.sin(((v - 0.88) / 0.12) * Math.PI) : 0;
+          const rad = Math.hypot(p.x, p.z) || 1;
+          const pad = 0.0075 + rimBump;
+          pos.push(p.x + (p.x / rad) * pad, p.y, p.z + (p.z / rad) * pad);
+          uv.push(u * 3.0, v * 0.8);
         }
       }
 
-      const row = radialSegs + 1;
-      for (let iy = 0; iy < heightSegs; iy++) {
-        for (let ix = 0; ix < radialSegs; ix++) {
-          const a = iy * row + ix;
+      const rRow = uSeg + 1;
+      for (let iv = 0; iv < vSeg; iv++) {
+        for (let iu = 0; iu < uSeg; iu++) {
+          const a = iv * rRow + iu;
           const b = a + 1;
-          const c = a + row;
+          const c = a + rRow;
           const d = c + 1;
-          indices.push(a, b, d, a, d, c);
+          // 外向き法線になるワインディング
+          idx.push(a, d, b, a, c, d);
         }
       }
 
-      geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geom.setIndex(indices);
+      geom.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geom.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      geom.setIndex(idx);
       geom.computeVertexNormals();
-      return new THREE.Mesh(geom, bikiniMaterial);
+      const mesh = new THREE.Mesh(geom, bikiniMaterial);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
     }
 
-    const torsoMesh = createTorsoMesh();
-    bodyGroup.add(torsoMesh);
-    bodyGroup.add(createShoulderArm(-1));
-    bodyGroup.add(createShoulderArm(1));
-    bodyGroup.add(createBikiniBottomBand());
+    bodyGroup.add(createBikiniBottom());
 
-    // =========================================================
-    // 柔らかバスト＋フィットビキニカップの生成とリアルタイム頂点変形
-    // =========================================================
-    class SoftBust {
+    // =========================================================================
+    // 一体バストに完全同期する高精細ビキニ三角カップ（めり込みゼロ＋ギャザー＋縁取り）
+    // =========================================================================
+    class FitBikiniCup {
       constructor(side) {
-        this.side = side; // -1: 向かって左, +1: 向かって右
-        this.group = new THREE.Group();
-        bodyGroup.add(this.group);
+        this.side = side;
+        this.segU = 34;
+        this.segV = 34;
+        const count = (this.segU + 1) * (this.segV + 1);
+        this.count = count;
 
-        // バネダンパー物理状態
-        this.disp = new THREE.Vector3(); // 揺れ変位 (x, y, z)
-        this.vel = new THREE.Vector3();  // 速度
-        this.squash = 0;                 // 押し込み／伸び
-        this.squashVel = 0;
+        this.geom = new THREE.BufferGeometry();
+        this.restPos = new Float32Array(count * 3);
+        this.curPos = new Float32Array(count * 3);
+        this.baseNormals = new Float32Array(count * 3);
+        this.flexArr = new Float32Array(count);
+        this.nodeWeights = new Float32Array(count * NODE_LAYOUT.length);
+        this.edgePad = new Float32Array(count);
 
-        // 局所タッチ凹み・引っ張り状態（ローカル座標）
-        this.touchLocal = new THREE.Vector3(0, 0, 1);
-        this.touchForce = new THREE.Vector3(); // ローカル方向の押し・引き力
-        this.touchActive = 0;                  // 0..1 滑らかなブレンド
+        const uvArr = new Float32Array(count * 2);
+        const idx = [];
+        const row = this.segU + 1;
 
-        // バスト本体の高解像度ジオメトリ（単位形状を保持）
-        this.bustGeom = new THREE.SphereGeometry(1, 36, 30);
-        const posAttr = this.bustGeom.attributes.position;
-        this.unitPositions = new Float32Array(posAttr.array.length);
-        this.unitPositions.set(posAttr.array);
-
-        this.bustMesh = new THREE.Mesh(this.bustGeom, skinMaterial);
-        this.bustMesh.castShadow = true;
-        this.bustMesh.receiveShadow = true;
-        this.bustMesh.userData.bust = this;
-        this.group.add(this.bustMesh);
-
-        // ビキニ三角カップ（バスト表面にぴったり沿うメッシュ）
-        this.bikiniGeom = this.createBikiniCupGeometry();
-        const bPos = this.bikiniGeom.attributes.position;
-        this.bikiniUnitPositions = new Float32Array(bPos.array.length);
-        this.bikiniUnitPositions.set(bPos.array);
-
-        this.bikiniMesh = new THREE.Mesh(this.bikiniGeom, bikiniMaterial);
-        this.bikiniMesh.castShadow = true;
-        this.bikiniMesh.receiveShadow = true;
-        this.bikiniMesh.userData.bust = this;
-        this.group.add(this.bikiniMesh);
-
-        // 首へのホルターネック紐
-        this.neckStrapMesh = null;
-        // 胸元のトップ座標（紐の接続用）
-        this.topAnchorWorld = new THREE.Vector3();
-        this.outerAnchorWorld = new THREE.Vector3();
-        this.innerAnchorWorld = new THREE.Vector3();
-      }
-
-      /** バストの単位球面上にフィットする三角ビキニ布ジオメトリを作成 */
-      createBikiniCupGeometry() {
-        const segU = 22;
-        const segV = 22;
-        const geom = new THREE.BufferGeometry();
-        const positions = [];
-        const indices = [];
-
-        // バリセントリック座標 (u, v) で滑らかな三角ビキニ布を球面投影
-        // 頂点: 上端(首紐側)、下内側(谷間側)、下外側(脇側)
-        for (let iv = 0; iv <= segV; iv++) {
-          const v = iv / segV; // 0: 下辺(アンダーバスト) -> 1: 上端(首紐)
-          for (let iu = 0; iu <= segU; iu++) {
-            const u = iu / segU; // 0: 内側 -> 1: 外側
-            const spread = (1 - v * 0.88);
-            const xNorm = ((u - 0.5) * 2) * spread * 0.92;
-            // 下辺は少し丸く包み込む
-            const yNorm = THREE.MathUtils.lerp(-0.78, 0.84, v) - 0.08 * (1 - v) * Math.cos((u - 0.5) * Math.PI);
-
-            // 単位球前面 (z > 0) へマッピング
-            const r2 = xNorm * xNorm + yNorm * yNorm;
-            const clampedR2 = Math.min(0.96, r2);
-            const zNorm = Math.sqrt(Math.max(0.04, 1 - clampedR2));
-
-            // わずかに外側オフセットさせて肌へのめり込みを完全防止
-            const lift = 1.028;
-            positions.push(xNorm * lift, yNorm * lift, zNorm * lift);
+        for (let iv = 0; iv <= this.segV; iv++) {
+          const v = iv / this.segV;
+          for (let iu = 0; iu <= this.segU; iu++) {
+            const u = iu / this.segU;
+            const k = iv * row + iu;
+            uvArr[k * 2] = u;
+            uvArr[k * 2 + 1] = v;
           }
         }
 
-        const row = segU + 1;
-        for (let iv = 0; iv < segV; iv++) {
-          for (let iu = 0; iu < segU; iu++) {
+        for (let iv = 0; iv < this.segV; iv++) {
+          for (let iu = 0; iu < this.segU; iu++) {
             const a = iv * row + iu;
             const b = a + 1;
             const c = a + row;
             const d = c + 1;
-            indices.push(a, b, d, a, d, c);
+            idx.push(a, b, d, a, d, c);
           }
         }
 
-        geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-        geom.setIndex(indices);
-        geom.computeVertexNormals();
-        return geom;
+        this.geom.setAttribute("position", new THREE.BufferAttribute(this.curPos, 3));
+        this.geom.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+        this.geom.setIndex(idx);
+
+        this.mesh = new THREE.Mesh(this.geom, bikiniMaterial);
+        this.mesh.castShadow = true;
+        this.mesh.receiveShadow = true;
+        bodyGroup.add(this.mesh);
+
+        // 紐接続用アンカー（頂点インデックス）
+        this.topIdx = this.segV * row + Math.floor(this.segU / 2);
+        this.innerIdx = this.side === -1 ? this.segU : 0;
+        this.outerIdx = this.side === -1 ? 0 : this.segU;
+
+        // 頂点のゴールドリング装飾
+        this.topRing = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0042, 12, 24), goldMaterial);
+        bodyGroup.add(this.topRing);
       }
 
-      /**
-       * 単位球上の点 (ux, uy, uz) に、カップ形状＋物理揺れ＋局所タッチ変形を適用
-       */
-      deformPoint(ux, uy, uz, preset, isBikini, outVec) {
-        const r = preset.radius;
-        const proj = preset.proj;
+      /** 現在のカップ形状に沿ってビキニカップの静止形状とノードスキニング重みを再構築 */
+      rebuild(preset, rig) {
+        const row = this.segU + 1;
+        const p0 = new THREE.Vector3();
+        const disp = new THREE.Vector3();
+        const meta = { side: 0, flex: 0 };
+        const pFinal = new THREE.Vector3();
 
-        // 1. 基本のティアドロップ形状（上部はなだらか、下部に自然な丸み）
-        let x = ux * r * 1.02;
-        let y = uy * r * 1.04;
-        let z = uz * r * proj;
+        const cx = this.side * preset.spreadX;
+        const cy = preset.baseY;
 
-        // 付け根側 (uz < 0) は胸郭へ自然になじませる
-        if (uz < 0) {
-          z *= 0.55;
-        }
+        for (let iv = 0; iv <= this.segV; iv++) {
+          const v = iv / this.segV; // 0: アンダーバスト下辺 -> 1: 首紐頂点
+          for (let iu = 0; iu <= this.segU; iu++) {
+            const u = iu / this.segU; // 0 -> 1 (向かって左から右)
+            const k = iv * row + iu;
 
-        // 先端に向かうほど大きく効く「柔らかさウェイト」(0: 胸壁付け根 -> 1: トップ)
-        const flex = THREE.MathUtils.clamp((uz + 0.35) / 1.35, 0, 1);
-        const flex2 = flex * flex;
+            // 三角ビキニの優雅なカーブ（内側・外側がわずかに内カーブし、下辺は丸く包む）
+            const halfSpan = (1 - Math.pow(v, 0.92) * 0.86) * 0.84;
+            const s = (u - 0.5) * 2; // -1 .. +1
+            const edgeCurve = 1.0 - 0.08 * Math.sin(v * Math.PI);
+            const localX = s * halfSpan * edgeCurve * preset.width;
+            const underArch = -0.10 * (1 - v) * Math.cos(s * Math.PI * 0.5);
+            const localY = (THREE.MathUtils.lerp(-0.78, 0.86, v) + underArch) * preset.height;
 
-        // 2. 重力による自然な垂れ＆ティアドロップ化（大きいカップほど顕著）
-        y -= preset.sag * flex2;
-        // 上側がわずかに引き伸ばされ、下側がぷっくり膨らむ
-        if (uy > 0) {
-          z *= 1 - 0.14 * uy * flex;
-        } else {
-          z *= 1 + 0.10 * (-uy) * flex;
-          x *= 1 + 0.06 * (-uy) * flex;
-        }
+            const worldX = cx + localX;
+            const worldY = cy + localY;
 
-        // わずかに外側へ向く自然な角度
-        x += this.side * 0.035 * r * flex;
+            // 胸壁の厳密な横幅 rx を取得して対応する角度 theta を逆算
+            evalBaseTorso(worldY, 0, p0);
+            const exactRx = Math.max(0.28, Math.abs(p0.x));
+            const cosT = THREE.MathUtils.clamp(worldX / exactRx, -0.95, 0.95);
+            const theta = Math.acos(cosT); // 0..PI（前面側）
 
-        // 3. 物理揺れ（変位と慣性によるせん断・たわみ）
-        x += this.disp.x * flex2;
-        y += this.disp.y * flex2;
-        z += this.disp.z * flex2;
+            evalBaseTorso(worldY, theta, p0);
+            evalSeamlessBustDisplacement(p0, theta, preset, disp, meta);
+            pFinal.copy(p0).add(disp);
 
-        // 押し込み／伸び（体積保存っぽく、Zが縮むとX/Yが少し広がる！）
-        const sq = THREE.MathUtils.clamp(this.squash, -0.32, 0.28);
-        const zScale = 1 + sq * flex;
-        const xyExpand = 1 - sq * 0.42 * flex;
-        x *= xyExpand;
-        y *= xyExpand;
-        z *= zScale;
+            // パイピング縁取りと下辺ギャザー（布の繊細なシワ）の立体オフセット
+            const distEdge = Math.min(u, 1 - u, v, 1 - v);
+            const piping = distEdge < 0.07 ? Math.sin((1 - distEdge / 0.07) * Math.PI * 0.5) * 0.0042 : 0;
+            const gather = (1 - v) * Math.sin(u * Math.PI * 14) * 0.0022 * Math.exp(-v * 4.5);
 
-        // 4. タッチしている指・カーソル周辺の局所的な「ムニュッ」変形
-        if (this.touchActive > 0.001) {
-          const dx = x - this.touchLocal.x;
-          const dy = y - this.touchLocal.y;
-          const dz = z - this.touchLocal.z;
-          const distSq = dx * dx + dy * dy + dz * dz;
-          const influenceR = r * 0.85;
-          const falloff = Math.exp(-distSq / (influenceR * influenceR * 0.45)) * this.touchActive * flex;
+            // 法線方向（胸中心から外向き）へ布厚み分オフセット
+            const nx = pFinal.x - cx * 0.65;
+            const ny = pFinal.y - (cy - preset.sag * 0.4);
+            const nz = pFinal.z - 0.08;
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            const pad = 0.0072 + piping + gather;
 
-          // タッチ方向の引っ張り＋押し込み凹み
-          x += this.touchForce.x * falloff;
-          y += this.touchForce.y * falloff;
-          z += this.touchForce.z * falloff;
+            const rx = pFinal.x + (nx / nLen) * pad;
+            const ry = pFinal.y + (ny / nLen) * pad;
+            const rz = pFinal.z + (nz / nLen) * pad;
 
-          // 押し込んだ周囲が少しぷっくり盛り上がる（リング状の膨らみ）
-          if (this.touchForce.z < 0) {
-            const ring = Math.exp(-Math.pow(Math.sqrt(distSq) - influenceR * 0.55, 2) / (influenceR * influenceR * 0.12));
-            const bulge = -this.touchForce.z * 0.22 * ring * this.touchActive * flex;
-            x += (dx / (Math.sqrt(distSq) + 0.01)) * bulge;
-            y += (dy / (Math.sqrt(distSq) + 0.01)) * bulge;
-            z += bulge * 0.4;
+            this.restPos[k * 3] = rx;
+            this.restPos[k * 3 + 1] = ry;
+            this.restPos[k * 3 + 2] = rz;
+            this.baseNormals[k * 3] = nx / nLen;
+            this.baseNormals[k * 3 + 1] = ny / nLen;
+            this.baseNormals[k * 3 + 2] = nz / nLen;
+            this.flexArr[k] = Math.max(0.18, meta.flex);
+
+            // 7ノードへのスキニング重みを事前計算
+            const sigma2 = Math.pow(Math.max(0.14, preset.width * 0.54), 2);
+            let wSum = 0;
+            const baseWIdx = k * NODE_LAYOUT.length;
+            for (let n = 0; n < NODE_LAYOUT.length; n++) {
+              const nr = rig.nodes[n].restPos;
+              const d2 = (rx - nr.x) ** 2 + (ry - nr.y) ** 2 + (rz - nr.z) ** 2;
+              const w = Math.exp(-d2 / (sigma2 * 1.15));
+              this.nodeWeights[baseWIdx + n] = w;
+              wSum += w;
+            }
+            if (wSum > 1e-6) {
+              for (let n = 0; n < NODE_LAYOUT.length; n++) {
+                this.nodeWeights[baseWIdx + n] /= wSum;
+              }
+            }
           }
         }
-
-        // ビキニ布はわずかに浮きを持たせて完全フィット
-        if (isBikini) {
-          const len = Math.hypot(x, y, z) || 1;
-          const pad = 0.009 + r * 0.012;
-          x += (x / len) * pad;
-          y += (y / len) * pad;
-          z += (z / len) * pad;
-        }
-
-        outVec.set(x, y, z);
       }
 
-      /** 現在のカップ設定と物理状態からメッシュ頂点を更新 */
-      updateGeometry(preset) {
-        // 胸郭への取り付けベース位置
-        this.group.position.set(
-          this.side * preset.spreadX,
-          preset.baseY,
-          0.225
-        );
+      /** 物理ノードの変位をビキニカップ頂点に完全同期適用 */
+      applyPhysics(rig, preset) {
+        const nCount = NODE_LAYOUT.length;
+        const influenceR = Math.max(0.15, preset.width * 0.72);
+        const invR2 = 1 / (influenceR * influenceR * 0.48);
+        const touchActive = rig.touchActive;
 
-        const tmp = new THREE.Vector3();
+        for (let k = 0; k < this.count; k++) {
+          const i3 = k * 3;
+          let x = this.restPos[i3];
+          let y = this.restPos[i3 + 1];
+          let z = this.restPos[i3 + 2];
 
-        // バスト本体の頂点更新
-        const bArr = this.bustGeom.attributes.position.array;
-        const uArr = this.unitPositions;
-        for (let i = 0; i < uArr.length; i += 3) {
-          this.deformPoint(uArr[i], uArr[i + 1], uArr[i + 2], preset, false, tmp);
-          bArr[i] = tmp.x;
-          bArr[i + 1] = tmp.y;
-          bArr[i + 2] = tmp.z;
+          const flex = this.flexArr[k];
+          const wBase = k * nCount;
+          let dx = 0, dy = 0, dz = 0;
+
+          for (let n = 0; n < nCount; n++) {
+            const w = this.nodeWeights[wBase + n];
+            const d = rig.nodes[n].disp;
+            dx += d.x * w;
+            dy += d.y * w;
+            dz += d.z * w;
+          }
+
+          x += dx * flex;
+          y += dy * flex;
+          z += dz * flex;
+
+          // 局所タッチ凹み＆体積保存リング隆起（肌と同じ数式）
+          if (touchActive > 0.001) {
+            const tx = x - rig.touchWorld.x;
+            const ty = y - rig.touchWorld.y;
+            const tz = z - rig.touchWorld.z;
+            const d2 = tx * tx + ty * ty + tz * tz;
+            const fall = Math.exp(-d2 * invR2) * touchActive * flex;
+            x += rig.touchVec.x * fall;
+            y += rig.touchVec.y * fall;
+            z += rig.touchVec.z * fall;
+
+            if (rig.touchVec.z < -0.002) {
+              const dist = Math.sqrt(d2);
+              const ring = Math.exp(-Math.pow(dist - influenceR * 0.56, 2) / (influenceR * influenceR * 0.14));
+              const bulge = -rig.touchVec.z * preset.volumePush * 0.34 * ring * touchActive * flex;
+              const invD = 1 / (dist + 0.02);
+              x += tx * invD * bulge;
+              y += ty * invD * bulge;
+              z += bulge * 0.52;
+            }
+          }
+
+          // 谷間のソフト壁（左右の布が交差せず前へ密着して盛り上がる）
+          const minX = 0.006;
+          if (this.side === -1 && x > -minX) {
+            const over = x - (-minX);
+            x = -minX - over * 0.08;
+            z += over * 0.65;
+          } else if (this.side === 1 && x < minX) {
+            const over = minX - x;
+            x = minX + over * 0.08;
+            z += over * 0.65;
+          }
+
+          this.curPos[i3] = x;
+          this.curPos[i3 + 1] = y;
+          this.curPos[i3 + 2] = z;
         }
-        this.bustGeom.attributes.position.needsUpdate = true;
-        this.bustGeom.computeVertexNormals();
 
-        // ビキニカップの頂点更新
-        const kArr = this.bikiniGeom.attributes.position.array;
-        const kuArr = this.bikiniUnitPositions;
-        for (let i = 0; i < kuArr.length; i += 3) {
-          this.deformPoint(kuArr[i], kuArr[i + 1], kuArr[i + 2], preset, true, tmp);
-          kArr[i] = tmp.x;
-          kArr[i + 1] = tmp.y;
-          kArr[i + 2] = tmp.z;
-        }
-        this.bikiniGeom.attributes.position.needsUpdate = true;
-        this.bikiniGeom.computeVertexNormals();
+        this.geom.attributes.position.needsUpdate = true;
+        this.geom.computeVertexNormals();
 
-        // ビキニ紐のアンカー点（トップ・外側・内側）を計算
-        this.deformPoint(0, 0.84, 0.54, preset, true, tmp);
-        this.topAnchorWorld.copy(tmp).add(this.group.position);
-
-        this.deformPoint(this.side * 0.85, -0.58, 0.12, preset, true, tmp);
-        this.outerAnchorWorld.copy(tmp).add(this.group.position);
-
-        this.deformPoint(-this.side * 0.85, -0.62, 0.35, preset, true, tmp);
-        this.innerAnchorWorld.copy(tmp).add(this.group.position);
+        // 頂点ゴールドリングを追従
+        const ti = this.topIdx * 3;
+        this.topRing.position.set(this.curPos[ti], this.curPos[ti + 1] + 0.012, this.curPos[ti + 2] + 0.004);
+        this.topRing.rotation.set(0.3, this.side * 0.25, 0);
       }
 
-      /** 外力インパルスを加える */
-      addImpulse(ix, iy, iz, isquash = 0) {
-        const invMass = 1 / currentPreset.mass;
-        this.vel.x += ix * invMass;
-        this.vel.y += iy * invMass;
-        this.vel.z += iz * invMass;
-        this.squashVel += isquash * invMass;
+      getVertexPos(vIdx, out) {
+        const i3 = vIdx * 3;
+        return out.set(this.curPos[i3], this.curPos[i3 + 1], this.curPos[i3 + 2]);
       }
     }
 
-    const leftBust = new SoftBust(-1);
-    const rightBust = new SoftBust(1);
-    const busts = [leftBust, rightBust];
+    const leftBikini = new FitBikiniCup(-1);
+    const rightBikini = new FitBikiniCup(1);
 
-    // ビキニの紐（ホルターネック・アンダーバスト・谷間繋ぎ）を動的に描画
+    // 胸元中央の小さなゴールドリング＆ビキニ紐（首紐・アンダー紐・背中リボン）
+    const centerRing = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0045, 12, 24), goldMaterial);
+    bodyGroup.add(centerRing);
+
     const strapGroup = new THREE.Group();
     bodyGroup.add(strapGroup);
 
     const strapMeshes = {
       leftNeck: null,
       rightNeck: null,
-      underBand: null
+      underBand: null,
+      backBowLeft: null,
+      backBowRight: null
     };
 
+    const anchorLTop = new THREE.Vector3();
+    const anchorRTop = new THREE.Vector3();
+    const anchorLOut = new THREE.Vector3();
+    const anchorROut = new THREE.Vector3();
+    const anchorLIn = new THREE.Vector3();
+    const anchorRIn = new THREE.Vector3();
+
     function updateBikiniStraps(preset) {
-      for (const key of Object.keys(strapMeshes)) {
-        if (strapMeshes[key]) {
-          strapGroup.remove(strapMeshes[key]);
-          strapMeshes[key].geometry.dispose();
-          strapMeshes[key] = null;
+      for (const k of Object.keys(strapMeshes)) {
+        if (strapMeshes[k]) {
+          strapGroup.remove(strapMeshes[k]);
+          strapMeshes[k].geometry.dispose();
+          strapMeshes[k] = null;
         }
       }
 
-      const tubeRadius = 0.014;
+      leftBikini.getVertexPos(leftBikini.topIdx, anchorLTop);
+      rightBikini.getVertexPos(rightBikini.topIdx, anchorRTop);
+      leftBikini.getVertexPos(leftBikini.outerIdx, anchorLOut);
+      rightBikini.getVertexPos(rightBikini.outerIdx, anchorROut);
+      leftBikini.getVertexPos(leftBikini.innerIdx, anchorLIn);
+      rightBikini.getVertexPos(rightBikini.innerIdx, anchorRIn);
 
-      // 左首紐
-      const leftCurve = new THREE.CatmullRomCurve3([
-        leftBust.topAnchorWorld.clone(),
-        new THREE.Vector3(-0.24, 0.62, 0.25),
-        new THREE.Vector3(-0.18, 0.84, 0.06),
-        new THREE.Vector3(-0.11, 0.90, -0.17),
-        new THREE.Vector3(0.0, 0.88, -0.22)
+      const centerY = (anchorLIn.y + anchorRIn.y) * 0.5;
+      const centerZ = Math.max(anchorLIn.z, anchorRIn.z) + 0.008;
+      centerRing.position.set(0, centerY, centerZ);
+
+      const rTube = 0.0115;
+
+      // 左右ホルターネック紐
+      const lNeck = new THREE.CatmullRomCurve3([
+        anchorLTop.clone().add(new THREE.Vector3(0, 0.015, 0.004)),
+        new THREE.Vector3(-0.21, 0.57, 0.235),
+        new THREE.Vector3(-0.155, 0.78, 0.06),
+        new THREE.Vector3(-0.095, 0.84, -0.155),
+        new THREE.Vector3(0.0, 0.82, -0.205)
       ]);
-      strapMeshes.leftNeck = new THREE.Mesh(
-        new THREE.TubeGeometry(leftCurve, 24, tubeRadius, 8, false),
-        stringMaterial
-      );
+      strapMeshes.leftNeck = new THREE.Mesh(new THREE.TubeGeometry(lNeck, 26, rTube, 8, false), stringMaterial);
       strapGroup.add(strapMeshes.leftNeck);
 
-      // 右首紐
-      const rightCurve = new THREE.CatmullRomCurve3([
-        rightBust.topAnchorWorld.clone(),
-        new THREE.Vector3(0.24, 0.62, 0.25),
-        new THREE.Vector3(0.18, 0.84, 0.06),
-        new THREE.Vector3(0.11, 0.90, -0.17),
-        new THREE.Vector3(0.0, 0.88, -0.22)
+      const rNeck = new THREE.CatmullRomCurve3([
+        anchorRTop.clone().add(new THREE.Vector3(0, 0.015, 0.004)),
+        new THREE.Vector3(0.21, 0.57, 0.235),
+        new THREE.Vector3(0.155, 0.78, 0.06),
+        new THREE.Vector3(0.095, 0.84, -0.155),
+        new THREE.Vector3(0.0, 0.82, -0.205)
       ]);
-      strapMeshes.rightNeck = new THREE.Mesh(
-        new THREE.TubeGeometry(rightCurve, 24, tubeRadius, 8, false),
-        stringMaterial
-      );
+      strapMeshes.rightNeck = new THREE.Mesh(new THREE.TubeGeometry(rNeck, 26, rTube, 8, false), stringMaterial);
       strapGroup.add(strapMeshes.rightNeck);
 
-      // アンダーバスト＆背中の紐
-      const underY = preset.baseY - preset.radius * 0.68 - preset.sag * 0.45;
-      const bandCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.0, underY + 0.02, 0.34),
-        leftBust.innerAnchorWorld.clone(),
-        leftBust.outerAnchorWorld.clone(),
-        new THREE.Vector3(-0.56, underY + 0.06, -0.02),
-        new THREE.Vector3(-0.34, underY + 0.08, -0.34),
-        new THREE.Vector3(0.0, underY + 0.08, -0.35),
-        new THREE.Vector3(0.34, underY + 0.08, -0.34),
-        new THREE.Vector3(0.56, underY + 0.06, -0.02),
-        rightBust.outerAnchorWorld.clone(),
-        rightBust.innerAnchorWorld.clone(),
-        new THREE.Vector3(0.0, underY + 0.02, 0.34)
+      // アンダーバスト＆背中紐
+      const backY = Math.min(0.06, centerY + 0.06);
+      const band = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, centerY, centerZ),
+        anchorLIn.clone(),
+        anchorLOut.clone(),
+        new THREE.Vector3(-0.475, backY + 0.02, -0.02),
+        new THREE.Vector3(-0.29, backY + 0.03, -0.295),
+        new THREE.Vector3(0.0, backY + 0.03, -0.305),
+        new THREE.Vector3(0.29, backY + 0.03, -0.295),
+        new THREE.Vector3(0.475, backY + 0.02, -0.02),
+        anchorROut.clone(),
+        anchorRIn.clone(),
+        new THREE.Vector3(0, centerY, centerZ)
       ]);
-      strapMeshes.underBand = new THREE.Mesh(
-        new THREE.TubeGeometry(bandCurve, 44, tubeRadius * 1.08, 8, false),
-        stringMaterial
-      );
+      strapMeshes.underBand = new THREE.Mesh(new THREE.TubeGeometry(band, 48, rTube * 1.05, 8, false), stringMaterial);
       strapGroup.add(strapMeshes.underBand);
+
+      // 背中の可愛い垂れリボン紐
+      const bowL = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, backY + 0.03, -0.308),
+        new THREE.Vector3(-0.075, backY - 0.03, -0.325),
+        new THREE.Vector3(-0.105, backY - 0.14, -0.305)
+      ]);
+      const bowR = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, backY + 0.03, -0.308),
+        new THREE.Vector3(0.075, backY - 0.03, -0.325),
+        new THREE.Vector3(0.105, backY - 0.14, -0.305)
+      ]);
+      strapMeshes.backBowLeft = new THREE.Mesh(new THREE.TubeGeometry(bowL, 12, rTube * 0.85, 6, false), stringMaterial);
+      strapMeshes.backBowRight = new THREE.Mesh(new THREE.TubeGeometry(bowR, 12, rTube * 0.85, 6, false), stringMaterial);
+      strapGroup.add(strapMeshes.backBowLeft, strapMeshes.backBowRight);
     }
 
-    // タッチ位置を示す柔らかいリップルインジケーター
+    // =========================================================================
+    // 高速頂点スキニングキャッシュ（アクティブな胸領域頂点のみ毎フレーム更新）
+    // =========================================================================
+    let activeVertIndices = new Int32Array(0);
+    let activeVertFlex = new Float32Array(0);
+    let activeVertLeftBias = new Float32Array(0); // 1: 左胸, 0: 右胸, 中間: 谷間ブレンド
+    let activeLeftWeights = new Float32Array(0);
+    let activeRightWeights = new Float32Array(0);
+
+    /** カップサイズ変更時に一体メッシュの静止形状とスキニング重みを再構築 */
+    function rebuildBodyForCup(preset) {
+      leftRig.updateRestPositions(preset);
+      rightRig.updateRestPositions(preset);
+
+      const p0 = new THREE.Vector3();
+      const disp = new THREE.Vector3();
+      const meta = { side: 0, flex: 0, leftWeight: 0, rightWeight: 0 };
+
+      const activeList = [];
+      const flexList = [];
+      const leftBiasList = [];
+
+      for (let i = 0; i < totalVerts; i++) {
+        const i3 = i * 3;
+        p0.set(basePositions[i3], basePositions[i3 + 1], basePositions[i3 + 2]);
+
+        if (i < gridVertCount) {
+          evalSeamlessBustDisplacement(p0, vertThetas[i], preset, disp, meta);
+        } else {
+          disp.set(0, 0, 0);
+          meta.flex = 0;
+        }
+
+        const rx = p0.x + disp.x;
+        const ry = p0.y + disp.y;
+        const rz = p0.z + disp.z;
+
+        restPositions[i3] = rx;
+        restPositions[i3 + 1] = ry;
+        restPositions[i3 + 2] = rz;
+
+        curPositions[i3] = rx;
+        curPositions[i3 + 1] = ry;
+        curPositions[i3 + 2] = rz;
+
+        if (meta.flex > 0.008) {
+          activeList.push(i);
+          flexList.push(meta.flex);
+          leftBiasList.push(meta.leftWeight);
+        }
+      }
+
+      const count = activeList.length;
+      const nCount = NODE_LAYOUT.length;
+      activeVertIndices = new Int32Array(activeList);
+      activeVertFlex = new Float32Array(flexList);
+      activeVertLeftBias = new Float32Array(leftBiasList);
+      activeLeftWeights = new Float32Array(count * nCount);
+      activeRightWeights = new Float32Array(count * nCount);
+
+      const sigma2 = Math.pow(Math.max(0.14, preset.width * 0.54), 2);
+
+      for (let a = 0; a < count; a++) {
+        const vIdx = activeVertIndices[a];
+        const i3 = vIdx * 3;
+        const rx = restPositions[i3];
+        const ry = restPositions[i3 + 1];
+        const rz = restPositions[i3 + 2];
+        const wBase = a * nCount;
+
+        // 左ノード重み
+        let sumL = 0;
+        for (let n = 0; n < nCount; n++) {
+          const nr = leftRig.nodes[n].restPos;
+          const d2 = (rx - nr.x) ** 2 + (ry - nr.y) ** 2 + (rz - nr.z) ** 2;
+          const w = Math.exp(-d2 / (sigma2 * 1.15));
+          activeLeftWeights[wBase + n] = w;
+          sumL += w;
+        }
+        if (sumL > 1e-6) {
+          for (let n = 0; n < nCount; n++) activeLeftWeights[wBase + n] /= sumL;
+        }
+
+        // 右ノード重み
+        let sumR = 0;
+        for (let n = 0; n < nCount; n++) {
+          const nr = rightRig.nodes[n].restPos;
+          const d2 = (rx - nr.x) ** 2 + (ry - nr.y) ** 2 + (rz - nr.z) ** 2;
+          const w = Math.exp(-d2 / (sigma2 * 1.15));
+          activeRightWeights[wBase + n] = w;
+          sumR += w;
+        }
+        if (sumR > 1e-6) {
+          for (let n = 0; n < nCount; n++) activeRightWeights[wBase + n] /= sumR;
+        }
+      }
+
+      bodyGeom.attributes.position.needsUpdate = true;
+      bodyGeom.computeVertexNormals();
+
+      // ビキニカップも同時に完全同期リビルド
+      leftBikini.rebuild(preset, leftRig);
+      rightBikini.rebuild(preset, rightRig);
+    }
+
+    /** 毎フレーム、7ノードの変位と局所タッチ変形を一体メッシュの胸領域に適用 */
+    function applyPhysicsToBody(preset) {
+      const nCount = NODE_LAYOUT.length;
+      const influenceR = Math.max(0.15, preset.width * 0.72);
+      const invR2 = 1 / (influenceR * influenceR * 0.48);
+      const lTouch = leftRig.touchActive;
+      const rTouch = rightRig.touchActive;
+
+      for (let a = 0; a < activeVertIndices.length; a++) {
+        const vIdx = activeVertIndices[a];
+        const i3 = vIdx * 3;
+
+        let x = restPositions[i3];
+        let y = restPositions[i3 + 1];
+        let z = restPositions[i3 + 2];
+
+        const flex = activeVertFlex[a];
+        const lBias = activeVertLeftBias[a];
+        const rBias = 1.0 - lBias;
+        const wBase = a * nCount;
+
+        let dx = 0, dy = 0, dz = 0;
+
+        if (lBias > 0.001) {
+          for (let n = 0; n < nCount; n++) {
+            const w = activeLeftWeights[wBase + n] * lBias;
+            const d = leftRig.nodes[n].disp;
+            dx += d.x * w;
+            dy += d.y * w;
+            dz += d.z * w;
+          }
+        }
+        if (rBias > 0.001) {
+          for (let n = 0; n < nCount; n++) {
+            const w = activeRightWeights[wBase + n] * rBias;
+            const d = rightRig.nodes[n].disp;
+            dx += d.x * w;
+            dy += d.y * w;
+            dz += d.z * w;
+          }
+        }
+
+        x += dx * flex;
+        y += dy * flex;
+        z += dz * flex;
+
+        // 左胸タッチの局所凹み＋体積保存リング盛り上がり
+        if (lTouch > 0.001 && lBias > 0.05) {
+          const tx = x - leftRig.touchWorld.x;
+          const ty = y - leftRig.touchWorld.y;
+          const tz = z - leftRig.touchWorld.z;
+          const d2 = tx * tx + ty * ty + tz * tz;
+          const fall = Math.exp(-d2 * invR2) * lTouch * flex * lBias;
+          x += leftRig.touchVec.x * fall;
+          y += leftRig.touchVec.y * fall;
+          z += leftRig.touchVec.z * fall;
+
+          if (leftRig.touchVec.z < -0.002) {
+            const dist = Math.sqrt(d2);
+            const ring = Math.exp(-Math.pow(dist - influenceR * 0.56, 2) / (influenceR * influenceR * 0.14));
+            const bulge = -leftRig.touchVec.z * preset.volumePush * 0.34 * ring * lTouch * flex * lBias;
+            const invD = 1 / (dist + 0.02);
+            x += tx * invD * bulge;
+            y += ty * invD * bulge;
+            z += bulge * 0.52;
+          }
+        }
+
+        // 右胸タッチの局所凹み＋体積保存リング盛り上がり
+        if (rTouch > 0.001 && rBias > 0.05) {
+          const tx = x - rightRig.touchWorld.x;
+          const ty = y - rightRig.touchWorld.y;
+          const tz = z - rightRig.touchWorld.z;
+          const d2 = tx * tx + ty * ty + tz * tz;
+          const fall = Math.exp(-d2 * invR2) * rTouch * flex * rBias;
+          x += rightRig.touchVec.x * fall;
+          y += rightRig.touchVec.y * fall;
+          z += rightRig.touchVec.z * fall;
+
+          if (rightRig.touchVec.z < -0.002) {
+            const dist = Math.sqrt(d2);
+            const ring = Math.exp(-Math.pow(dist - influenceR * 0.56, 2) / (influenceR * influenceR * 0.14));
+            const bulge = -rightRig.touchVec.z * preset.volumePush * 0.34 * ring * rTouch * flex * rBias;
+            const invD = 1 / (dist + 0.02);
+            x += tx * invD * bulge;
+            y += ty * invD * bulge;
+            z += bulge * 0.52;
+          }
+        }
+
+        // 谷間ソフトウォール（左右の肌がめり込まず、寄せるほど中央がぷっくり前へ盛り上がる）
+        const restX = restPositions[i3];
+        if (restX < -0.005 && x > -0.003) {
+          const over = x - (-0.003);
+          x = -0.003 - over * 0.10;
+          z += over * 0.72;
+        } else if (restX > 0.005 && x < 0.003) {
+          const over = 0.003 - x;
+          x = 0.003 + over * 0.10;
+          z += over * 0.72;
+        }
+
+        curPositions[i3] = x;
+        curPositions[i3 + 1] = y;
+        curPositions[i3 + 2] = z;
+      }
+
+      bodyGeom.attributes.position.needsUpdate = true;
+      bodyGeom.computeVertexNormals();
+    }
+
+    // タッチインジケーター（控えめな柔らかい光の点）
     const touchMarker = new THREE.Mesh(
-      new THREE.SphereGeometry(0.045, 16, 16),
+      new THREE.SphereGeometry(0.032, 16, 16),
       new THREE.MeshBasicMaterial({
-        color: 0xff9ec7,
+        color: 0xffb3d1,
         transparent: true,
-        opacity: 0.0,
+        opacity: 0,
         depthWrite: false
       })
     );
     scene.add(touchMarker);
 
-    // =========================================================
-    // カメラオービット＆状態管理
-    // =========================================================
-    let currentCupIdx = 3; // 初期は D カップ
+    // =========================================================================
+    // カメラ・アクション・状態管理
+    // =========================================================================
+    let currentCupIdx = 3; // 初期 D カップ
     let currentPreset = CUP_PRESETS[currentCupIdx];
     let interactMode = "grab"; // "grab" | "poke"
     let touchCount = 0;
+    let isJogging = false;
+    let isSqueezing = false;
+    let lightModeIdx = 0;
 
-    // 球面カメラパラメータ
     const camState = {
       yaw: 0,
-      pitch: 0.06,
-      dist: 3.15,
+      pitch: 0.04,
+      dist: 2.85,
       targetYaw: 0,
-      targetPitch: 0.06,
-      targetDist: 3.15
+      targetPitch: 0.04,
+      targetDist: 2.85
     };
 
-    // 体全体の揺れアニメーション（ジャンプ・シェイク用）
     const bodyMotion = {
-      y: 0,
+      x: 0, y: 0, rotZ: 0, rotY: 0,
       vy: 0,
-      x: 0,
-      vx: 0,
-      prevX: 0,
-      prevY: 0,
-      shakeTimer: 0
+      prevX: 0, prevY: 0, prevRotY: 0,
+      shakeTimer: 0,
+      jogPhase: 0,
+      breathPhase: 0
     };
 
     function updateCamera(dt) {
-      const smooth = 1 - Math.exp(-10 * dt);
-      camState.yaw = THREE.MathUtils.lerp(camState.yaw, camState.targetYaw, smooth);
-      camState.pitch = THREE.MathUtils.lerp(camState.pitch, camState.targetPitch, smooth);
-      camState.dist = THREE.MathUtils.lerp(camState.dist, camState.targetDist, smooth);
+      const s = 1 - Math.exp(-10 * dt);
+      camState.yaw = THREE.MathUtils.lerp(camState.yaw, camState.targetYaw, s);
+      camState.pitch = THREE.MathUtils.lerp(camState.pitch, camState.targetPitch, s);
+      camState.dist = THREE.MathUtils.lerp(camState.dist, camState.targetDist, s);
 
       const cx = Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
       const cy = Math.sin(camState.pitch) * camState.dist + 0.14;
       const cz = Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
       camera.position.set(cx, cy, cz);
-      camera.lookAt(0, 0.12, 0.15);
+      camera.lookAt(0, 0.10, 0.16);
     }
 
-    // =========================================================
-    // インタラクション（レイキャストによる直接タッチ＆カメラ操作）
-    // =========================================================
+    // =========================================================================
+    // レイキャスト直接タッチ（胸の任意部位を正確に検出して物理ノードへ作用）
+    // =========================================================================
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     const dragPlane = new THREE.Plane();
@@ -1209,23 +1929,32 @@
     const lastDragWorld = new THREE.Vector3();
 
     let activePointerId = null;
-    let activeBust = null;
+    let activeRig = null;
     let isOrbiting = false;
     let lastClientX = 0;
     let lastClientY = 0;
 
-    function getTouchTargets() {
-      return [
-        leftBust.bustMesh,
-        leftBust.bikiniMesh,
-        rightBust.bustMesh,
-        rightBust.bikiniMesh
-      ];
+    const touchTargets = [leftBikini.mesh, rightBikini.mesh, bodyMesh];
+
+    function updatePointerNdc(x, y) {
+      pointerNdc.x = (x / window.innerWidth) * 2 - 1;
+      pointerNdc.y = -(y / window.innerHeight) * 2 + 1;
     }
 
-    function updatePointerNdc(clientX, clientY) {
-      pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
-      pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
+    /** ヒット位置が胸のインタラクティブ範囲内か判定して対象 Rig を返す */
+    function resolveBustHit(hit) {
+      if (hit.object === leftBikini.mesh) return leftRig;
+      if (hit.object === rightBikini.mesh) return rightRig;
+
+      // 本体メッシュ上でも胸・デコルテ・下乳の範囲ならそのままタッチ可能
+      const localPt = bodyGroup.worldToLocal(hit.point.clone());
+      const p = currentPreset;
+      const yTop = p.baseY + p.height * 0.95;
+      const yBot = p.baseY - p.height * 0.95 - p.sag;
+      if (localPt.z > 0.08 && localPt.y <= yTop && localPt.y >= yBot && Math.abs(localPt.x) < p.spreadX + p.width * 0.95) {
+        return localPt.x < 0 ? leftRig : rightRig;
+      }
+      return null;
     }
 
     const domEl = renderer.domElement;
@@ -1238,53 +1967,57 @@
 
       updatePointerNdc(e.clientX, e.clientY);
       raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(getTouchTargets(), false);
+      const hits = raycaster.intersectObjects(touchTargets, false);
 
+      let matchedRig = null;
+      let hitPoint = null;
       if (hits.length > 0) {
-        const hit = hits[0];
-        const bust = hit.object.userData.bust;
-        activeBust = bust;
+        matchedRig = resolveBustHit(hits[0]);
+        hitPoint = hits[0].point;
+      }
+
+      if (matchedRig && hitPoint) {
+        activeRig = matchedRig;
         touchCount++;
         document.getElementById("statTouches").textContent = String(touchCount);
         domEl.classList.add("dragging");
 
-        // タッチ位置をローカル座標へ
-        const localHit = bust.group.worldToLocal(hit.point.clone());
-        bust.touchLocal.copy(localHit);
+        const localPt = bodyGroup.worldToLocal(hitPoint.clone());
+        matchedRig.touchWorld.copy(localPt);
 
-        // ドラッグ平面をカメラ向きで設定
         const camDir = new THREE.Vector3();
         camera.getWorldDirection(camDir);
-        dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hit.point);
-        lastDragWorld.copy(hit.point);
+        dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hitPoint);
+        lastDragWorld.copy(hitPoint);
 
-        touchMarker.position.copy(hit.point);
-        touchMarker.material.opacity = 0.65;
+        touchMarker.position.copy(hitPoint);
+        touchMarker.material.opacity = 0.45;
 
+        const p = currentPreset;
         if (interactMode === "poke") {
-          // 弾く・つつくモード：強めの押し込み＋跳ね返りインパルス
-          const strength = 1.65 * currentPreset.mass;
-          bust.addImpulse(
-            (Math.random() - 0.5) * 1.1 * strength,
-            0.55 * strength,
-            -2.4 * strength,
-            -2.8 * strength
+          // 弾く・スラップ：局所に強い衝撃波を与えて多段の波打ちを発生！
+          const str = 2.4 * p.mass;
+          matchedRig.applyImpulseAt(
+            localPt,
+            (Math.random() - 0.5) * 1.4 * str,
+            0.75 * str,
+            -2.9 * str,
+            0.85
           );
-          bust.touchForce.set(0, -0.02, -0.14 * currentPreset.indentStrength);
-          bust.touchActive = 1.0;
+          matchedRig.touchTargetVec.set(0, -0.015, -p.indentDepth * 1.15);
+          matchedRig.touchActive = 1.0;
 
-          // 反対側にもわずかに振動を伝える
-          const other = bust === leftBust ? rightBust : leftBust;
-          other.addImpulse(-bust.side * 0.25 * strength, 0.25 * strength, -0.35 * strength, -0.4 * strength);
+          // 体幹経由で反対側にもわずかな波が伝わる
+          const other = matchedRig === leftRig ? rightRig : leftRig;
+          other.applyGlobalImpulse(-matchedRig.side * 0.25 * str, 0.22 * str, -0.35 * str);
         } else {
-          // 揉む・撫でるモード：柔らかく押し込み開始
-          const softPush = 0.7 * currentPreset.mass;
-          bust.addImpulse(0, 0.2 * softPush, -1.0 * softPush, -1.35 * softPush);
-          bust.touchForce.set(0, 0, -0.10 * currentPreset.indentStrength);
-          bust.touchActive = 1.0;
+          // 揉む・持ち上げ：柔らかく沈み込んで手に吸い付く
+          const push = 0.85 * p.mass;
+          matchedRig.applyImpulseAt(localPt, 0, 0.25 * push, -1.25 * push, 0.95);
+          matchedRig.touchTargetVec.set(0, 0, -p.indentDepth * 0.85);
+          matchedRig.touchActive = 1.0;
         }
       } else {
-        // 背景ドラッグはカメラ回転
         isOrbiting = true;
         domEl.classList.add("dragging");
       }
@@ -1294,49 +2027,50 @@
       updatePointerNdc(e.clientX, e.clientY);
 
       if (activePointerId === null) {
-        // ホバー時のカーソル変化
         raycaster.setFromCamera(pointerNdc, camera);
-        const hits = raycaster.intersectObjects(getTouchTargets(), false);
-        domEl.classList.toggle("touching-bust", hits.length > 0);
+        const hits = raycaster.intersectObjects(touchTargets, false);
+        const hoverBust = hits.length > 0 && resolveBustHit(hits[0]) !== null;
+        domEl.classList.toggle("touching-bust", hoverBust);
         return;
       }
 
       if (e.pointerId !== activePointerId) return;
 
-      if (activeBust) {
+      if (activeRig) {
         raycaster.setFromCamera(pointerNdc, camera);
         if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
-          const delta = dragIntersect.clone().sub(lastDragWorld);
+          const deltaWorld = dragIntersect.clone().sub(lastDragWorld);
           lastDragWorld.copy(dragIntersect);
 
-          // ドラッグ速度に応じて胸を引っ張る・揺らす・揉む
-          const follow = currentPreset.dragFollow;
-          const forceScale = 14.0 * currentPreset.mass * follow;
-          activeBust.addImpulse(
-            THREE.MathUtils.clamp(delta.x * forceScale, -4.5, 4.5),
-            THREE.MathUtils.clamp(delta.y * forceScale, -4.5, 4.5),
-            THREE.MathUtils.clamp(delta.z * forceScale * 0.5, -2.5, 2.5),
-            -Math.min(1.8, delta.length() * 6.0) * currentPreset.mass
+          const localPt = bodyGroup.worldToLocal(dragIntersect.clone());
+          const p = currentPreset;
+          const forceScale = 20.0 * p.mass;
+
+          // ドラッグ方向に胸を持ち上げ・横寄せ・揺らし、同時に押し込み圧を加える
+          activeRig.applyImpulseAt(
+            localPt,
+            THREE.MathUtils.clamp(deltaWorld.x * forceScale, -6.0, 6.0),
+            THREE.MathUtils.clamp(deltaWorld.y * forceScale, -6.0, 6.0),
+            THREE.MathUtils.clamp(deltaWorld.z * forceScale * 0.45 - deltaWorld.length() * 2.5 * p.mass, -4.0, 3.0),
+            1.15
           );
 
-          // 局所タッチ点とムニュッ変形方向も更新
-          const localDrag = activeBust.group.worldToLocal(dragIntersect.clone());
-          activeBust.touchLocal.lerp(localDrag, 0.35);
-          activeBust.touchForce.set(
-            THREE.MathUtils.clamp(delta.x * 4.5, -0.18, 0.18) * currentPreset.indentStrength,
-            THREE.MathUtils.clamp(delta.y * 4.5, -0.18, 0.18) * currentPreset.indentStrength,
-            -0.11 * currentPreset.indentStrength
+          activeRig.touchWorld.lerp(localPt, 0.42);
+          activeRig.touchTargetVec.set(
+            THREE.MathUtils.clamp(deltaWorld.x * 3.8, -p.indentDepth * 1.1, p.indentDepth * 1.1),
+            THREE.MathUtils.clamp(deltaWorld.y * 3.8, -p.indentDepth * 1.1, p.indentDepth * 1.1),
+            -p.indentDepth * 0.92
           );
-          activeBust.touchActive = 1.0;
+          activeRig.touchActive = 1.0;
 
           touchMarker.position.copy(dragIntersect);
-          touchMarker.material.opacity = 0.55;
+          touchMarker.material.opacity = 0.40;
         }
       } else if (isOrbiting) {
         const dx = e.clientX - lastClientX;
         const dy = e.clientY - lastClientY;
-        camState.targetYaw = THREE.MathUtils.clamp(camState.targetYaw - dx * 0.0085, -1.35, 1.35);
-        camState.targetPitch = THREE.MathUtils.clamp(camState.targetPitch + dy * 0.0065, -0.55, 0.72);
+        camState.targetYaw = THREE.MathUtils.clamp(camState.targetYaw - dx * 0.0085, -1.55, 1.55);
+        camState.targetPitch = THREE.MathUtils.clamp(camState.targetPitch + dy * 0.0065, -0.58, 0.72);
       }
 
       lastClientX = e.clientX;
@@ -1346,7 +2080,7 @@
     function releasePointer(e) {
       if (e.pointerId !== activePointerId) return;
       activePointerId = null;
-      activeBust = null;
+      activeRig = null;
       isOrbiting = false;
       domEl.classList.remove("dragging");
       touchMarker.material.opacity = 0;
@@ -1357,103 +2091,202 @@
 
     domEl.addEventListener("wheel", (e) => {
       e.preventDefault();
-      camState.targetDist = THREE.MathUtils.clamp(camState.targetDist + e.deltaY * 0.002, 1.85, 4.4);
+      camState.targetDist = THREE.MathUtils.clamp(camState.targetDist + e.deltaY * 0.002, 1.55, 4.1);
     }, { passive: false });
 
-    // =========================================================
-    // 物理シミュレーション（質量-バネ-ダンパー + 左右ソフト干渉）
-    // =========================================================
-    function stepPhysics(dt) {
+    // =========================================================================
+    // 7ノード結合軟体物理シミュレーション（6サブステップで超滑らか・リアル）
+    // =========================================================================
+    function stepSoftBodyPhysics(dt) {
       const p = currentPreset;
-      const substeps = 4;
+      const substeps = 6;
       const h = dt / substeps;
 
-      // 体全体の揺れ（ジャンプ・シェイク）
+      // 呼吸（生きている自然な胸郭の上下）
+      bodyMotion.breathPhase += dt * 1.55;
+      const breathY = Math.sin(bodyMotion.breathPhase) * 0.0085;
+
+      // ジョギング揺れ（左右交互のリアルな上下・わずかな捻り）
+      let jogY = 0;
+      let jogRotY = 0;
+      let jogRotZ = 0;
+      if (isJogging) {
+        bodyMotion.jogPhase += dt * 8.2;
+        jogY = Math.abs(Math.sin(bodyMotion.jogPhase)) * 0.075;
+        jogRotY = Math.sin(bodyMotion.jogPhase) * 0.095;
+        jogRotZ = Math.sin(bodyMotion.jogPhase) * 0.025;
+      }
+
+      // 左右シェイク
       if (bodyMotion.shakeTimer > 0) {
         bodyMotion.shakeTimer = Math.max(0, bodyMotion.shakeTimer - dt);
-        const phase = bodyMotion.shakeTimer * 22;
-        bodyMotion.x = Math.sin(phase) * 0.14 * Math.min(1, bodyMotion.shakeTimer * 1.4);
+        const fade = Math.min(1, bodyMotion.shakeTimer * 1.4);
+        bodyMotion.x = Math.sin(bodyMotion.shakeTimer * 21) * 0.11 * fade;
+        bodyMotion.rotY = Math.sin(bodyMotion.shakeTimer * 21 + 0.4) * 0.24 * fade;
       } else {
         bodyMotion.x = THREE.MathUtils.lerp(bodyMotion.x, 0, 1 - Math.exp(-10 * dt));
+        bodyMotion.rotY = THREE.MathUtils.lerp(bodyMotion.rotY, jogRotY, 1 - Math.exp(-10 * dt));
       }
 
-      // ジャンプのバネ復帰
-      const bodySpringY = -95 * bodyMotion.y - 11 * bodyMotion.vy;
-      bodyMotion.vy += bodySpringY * dt;
+      // ジャンプの上下バネ復帰
+      const springBodyY = -105 * bodyMotion.y - 11.5 * bodyMotion.vy;
+      bodyMotion.vy += springBodyY * dt;
       bodyMotion.y += bodyMotion.vy * dt;
 
-      bodyGroup.position.set(bodyMotion.x, bodyMotion.y, 0);
+      const totalBodyX = bodyMotion.x;
+      const totalBodyY = bodyMotion.y + jogY + breathY;
+      const totalRotY = bodyMotion.rotY;
 
-      // 体幹の加速度から慣性力を胸に伝える
-      const bodyAx = (bodyMotion.x - bodyMotion.prevX) / Math.max(dt, 0.001);
-      const bodyAy = (bodyMotion.y - bodyMotion.prevY) / Math.max(dt, 0.001);
-      bodyMotion.prevX = bodyMotion.x;
-      bodyMotion.prevY = bodyMotion.y;
+      bodyGroup.position.set(totalBodyX, totalBodyY, 0);
+      bodyGroup.rotation.set(0, totalRotY, jogRotZ);
 
+      // 体幹の加速度（胸へリアルな慣性力として伝達）
+      const invDt = 1 / Math.max(dt, 0.001);
+      const ax = (totalBodyX - bodyMotion.prevX) * invDt;
+      const ay = (totalBodyY - bodyMotion.prevY) * invDt;
+      const aRotY = (totalRotY - bodyMotion.prevRotY) * invDt;
+      bodyMotion.prevX = totalBodyX;
+      bodyMotion.prevY = totalBodyY;
+      bodyMotion.prevRotY = totalRotY;
+
+      // サブステップ積分
       for (let s = 0; s < substeps; s++) {
-        for (const bust of busts) {
-          // 3軸バネ・ダンパー力（F = -k*x - c*v）
-          const fx = -p.stiffness * bust.disp.x - p.damping * bust.vel.x;
-          const fy = -p.stiffness * 0.85 * bust.disp.y - p.damping * 0.9 * bust.vel.y;
-          const fz = -p.stiffness * 1.25 * bust.disp.z - p.damping * 1.1 * bust.vel.z;
+        for (const rig of rigs) {
+          const nodes = rig.nodes;
 
-          // 体幹の動きに対する反作用（慣性）
-          const inertiaX = -bodyAx * p.mass * 0.85;
-          const inertiaY = -bodyAy * p.mass * 1.15;
+          // 1. 力の初期化＋アンカー非線形弾性バネ（皮膚張力＋減衰）＋慣性
+          for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            const d = node.disp;
+            const v = node.vel;
+            const m = p.mass * node.def.massMul;
+            const d2 = d.lengthSq();
 
-          bust.vel.x += ((fx + inertiaX) / p.mass) * h;
-          bust.vel.y += ((fy + inertiaY) / p.mass) * h;
-          bust.vel.z += (fz / p.mass) * h;
+            // 非線形ハイパーエラスティック復元力（小さい変位は柔らかく、大きく伸びると皮膚が張る）
+            const kEff = p.stiffness * node.def.anchorMul * (1.0 + p.nonlinear * d2);
+            const cEff = p.damping * Math.sqrt(node.def.anchorMul);
 
-          bust.disp.x += bust.vel.x * h;
-          bust.disp.y += bust.vel.y * h;
-          bust.disp.z += bust.vel.z * h;
+            // Z方向（押し込み）はやや張りが強く、Y方向（重力軸）は柔らかくたわむ
+            let fx = -kEff * d.x - cEff * v.x;
+            let fy = -kEff * 0.84 * d.y - cEff * 0.90 * v.y;
+            let fz = -kEff * 1.18 * d.z - cEff * 1.08 * v.z;
 
-          // 過度な変位を柔らかく制限（破綻防止）
-          const maxDisp = p.radius * 0.58;
-          const len = bust.disp.length();
-          if (len > maxDisp) {
-            bust.disp.multiplyScalar(maxDisp / len);
-            bust.vel.multiplyScalar(0.8);
+            // 体幹の並進＆回転加速度による慣性力
+            fx += (-ax - aRotY * 0.34) * m * 0.85 * node.def.flex;
+            fy += (-ay) * m * 1.25 * node.def.flex;
+            fz += (rig.side * aRotY * 0.28) * m * 0.90 * node.def.flex;
+
+            // 「両手で寄せる」ホールド中の外力（外側から中央＆少し上へギュッと寄せる！）
+            if (isSqueezing) {
+              const sqForce = p.stiffness * 0.20 * p.width;
+              fx += -rig.side * sqForce * (node.def.name === "outer" ? 1.5 : 1.0);
+              fy += sqForce * 0.42;
+              fz += sqForce * 0.28;
+            }
+
+            node.force.set(fx, fy, fz);
           }
 
-          // 押し込み・伸縮バネ
-          const fSq = -p.stiffness * 1.35 * bust.squash - p.damping * 1.2 * bust.squashVel;
-          bust.squashVel += (fSq / p.mass) * h;
-          bust.squash += bust.squashVel * h;
-          bust.squash = THREE.MathUtils.clamp(bust.squash, -0.35, 0.30);
+          // 2. ノード間結合バネ（時間差で波が伝わる軟体カップリング）
+          for (let e = 0; e < NODE_EDGES.length; e++) {
+            const [ia, ib, mul] = NODE_EDGES[e];
+            const na = nodes[ia];
+            const nb = nodes[ib];
+            const kC = p.coupling * mul;
+            const cC = p.damping * 0.42 * mul;
+
+            const rx = nb.disp.x - na.disp.x;
+            const ry = nb.disp.y - na.disp.y;
+            const rz = nb.disp.z - na.disp.z;
+            const rvx = nb.vel.x - na.vel.x;
+            const rvy = nb.vel.y - na.vel.y;
+            const rvz = nb.vel.z - na.vel.z;
+
+            const fx = kC * rx + cC * rvx;
+            const fy = kC * ry + cC * rvy;
+            const fz = kC * rz + cC * rvz;
+
+            na.force.x += fx; na.force.y += fy; na.force.z += fz;
+            nb.force.x -= fx; nb.force.y -= fy; nb.force.z -= fz;
+          }
+
+          // 3. 体積保存カップリング（前が押し込まれると上下・内外へお肉が逃げ出す！）
+          const tipDz = nodes[1].disp.z;
+          const midDz = nodes[6].disp.z;
+          const compress = -(tipDz + midDz) * 0.5;
+          if (Math.abs(compress) > 0.0005) {
+            const volF = compress * p.stiffness * 0.55 * p.volumePush;
+            nodes[2].force.y += volF * 0.85;            // 上へ逃げる
+            nodes[3].force.y -= volF * 0.90;            // 下へ逃げる
+            nodes[4].force.x -= rig.side * volF * 0.95; // 谷間へ寄る
+            nodes[5].force.x += rig.side * volF * 0.95; // 脇へ逃げる
+          }
         }
 
-        // 左右の胸が谷間で近づきすぎたときのソフトな押し合い
-        const gap = (rightBust.group.position.x + rightBust.disp.x) - (leftBust.group.position.x + leftBust.disp.x);
-        const minGap = p.radius * 1.32;
+        // 4. 左右の胸の谷間ソフト衝突（片方を寄せると反対側を押して谷間が前に盛り上がる！）
+        const lInner = leftRig.nodes[4];
+        const rInner = rightRig.nodes[4];
+        const lX = lInner.restPos.x + lInner.disp.x;
+        const rX = rInner.restPos.x + rInner.disp.x;
+        const gap = rX - lX;
+        const minGap = 0.055;
         if (gap < minGap) {
           const overlap = minGap - gap;
-          const push = overlap * 32 * h;
-          leftBust.vel.x -= push / p.mass;
-          rightBust.vel.x += push / p.mass;
-          leftBust.vel.z += push * 0.35 / p.mass;
-          rightBust.vel.z += push * 0.35 / p.mass;
+          const pushF = overlap * p.stiffness * 3.8;
+          lInner.force.x -= pushF;
+          rInner.force.x += pushF;
+          // 押し潰されたボリュームが前＆上へぷっくり盛り上がる
+          lInner.force.z += pushF * 0.48;
+          rInner.force.z += pushF * 0.48;
+          lInner.force.y += pushF * 0.22;
+          rInner.force.y += pushF * 0.22;
+        }
+
+        // 5. セミインプリシット・オイラー更新＋柔らかな最大変位クランプ
+        const maxDisp = p.width * 0.52;
+        for (const rig of rigs) {
+          for (const node of rig.nodes) {
+            const m = p.mass * node.def.massMul;
+            node.vel.x += (node.force.x / m) * h;
+            node.vel.y += (node.force.y / m) * h;
+            node.vel.z += (node.force.z / m) * h;
+
+            node.disp.x += node.vel.x * h;
+            node.disp.y += node.vel.y * h;
+            node.disp.z += node.vel.z * h;
+
+            const len = node.disp.length();
+            if (len > maxDisp) {
+              node.disp.multiplyScalar(maxDisp / len);
+              node.vel.multiplyScalar(0.84);
+            }
+          }
         }
       }
 
-      // 局所タッチ凹みの滑らかな減衰
-      for (const bust of busts) {
-        if (activeBust !== bust) {
-          bust.touchActive = THREE.MathUtils.lerp(bust.touchActive, 0, 1 - Math.exp(-12 * dt));
-          bust.touchForce.lerp(new THREE.Vector3(), 1 - Math.exp(-10 * dt));
+      // 局所タッチ凹みの粘弾性リカバー（大きいカップほどもっちりじわっと戻る）
+      const viscSmooth = 1 - Math.exp(-p.viscosity * dt);
+      for (const rig of rigs) {
+        if (activeRig === rig) {
+          rig.touchVec.lerp(rig.touchTargetVec, Math.min(1, viscSmooth * 1.6));
+        } else {
+          rig.touchActive = THREE.MathUtils.lerp(rig.touchActive, 0, viscSmooth);
+          rig.touchVec.lerp(new THREE.Vector3(), viscSmooth);
         }
       }
 
-      // 揺れエネルギーメーター更新
-      const energy =
-        (leftBust.vel.length() + rightBust.vel.length() + Math.abs(leftBust.squashVel) + Math.abs(rightBust.squashVel)) * 18;
-      document.getElementById("jiggleMeter").style.width = `${Math.min(100, energy)}%`;
+      // 揺れエネルギーメーター
+      let totalV = 0;
+      for (const rig of rigs) {
+        for (const node of rig.nodes) totalV += node.vel.length();
+      }
+      const pct = Math.min(100, (totalV / (rigs.length * NODE_LAYOUT.length)) * 88);
+      document.getElementById("jiggleMeter").style.width = `${pct}%`;
     }
 
-    // =========================================================
-    // UI 構築・イベント連携
-    // =========================================================
+    // =========================================================================
+    // UI イベント連携
+    // =========================================================================
     const cupGrid = document.getElementById("cupGrid");
     const cupBadge = document.getElementById("cupBadge");
     const cupDesc = document.getElementById("cupDesc");
@@ -1465,7 +2298,6 @@
       currentCupIdx = idx;
       currentPreset = CUP_PRESETS[idx];
 
-      // ボタンのアクティブ更新
       cupGrid.querySelectorAll(".cup-btn").forEach((btn, i) => {
         btn.classList.toggle("active", i === idx);
       });
@@ -1475,10 +2307,12 @@
       statMass.textContent = currentPreset.massDisplay;
       statSoft.textContent = currentPreset.softText;
 
-      // カップ変更時に軽く「ぽよんっ」と揺らす演出
+      rebuildBodyForCup(currentPreset);
+
+      // カップ変更時にリアルな重力バウンド演出
       const dir = idx >= prevIdx ? 1 : -1;
-      for (const bust of busts) {
-        bust.addImpulse(bust.side * 0.35 * currentPreset.mass, -0.95 * dir * currentPreset.mass, 0.8 * currentPreset.mass, 0.9 * currentPreset.mass);
+      for (const rig of rigs) {
+        rig.applyGlobalImpulse(rig.side * 0.28 * currentPreset.mass, -1.15 * dir * currentPreset.mass, 0.75 * currentPreset.mass);
       }
     }
 
@@ -1491,7 +2325,7 @@
       cupGrid.appendChild(btn);
     });
 
-    // ビキニカラーボタン生成
+    // ビキニカラー
     const colorsWrap = document.getElementById("bikiniColors");
     BIKINI_COLORS.forEach((c, idx) => {
       const dot = document.createElement("button");
@@ -1511,41 +2345,113 @@
       colorsWrap.appendChild(dot);
     });
 
-    // モード切り替え
+    // モード切替
     const modeGrabBtn = document.getElementById("modeGrabBtn");
     const modePokeBtn = document.getElementById("modePokeBtn");
-
     modeGrabBtn.addEventListener("click", () => {
       interactMode = "grab";
       modeGrabBtn.classList.add("active");
       modePokeBtn.classList.remove("active");
     });
-
     modePokeBtn.addEventListener("click", () => {
       interactMode = "poke";
       modePokeBtn.classList.add("active");
       modeGrabBtn.classList.remove("active");
     });
 
-    // アクションボタン（ジャンプ揺れ / 左右シェイク）
+    // 両手で寄せる（押している間ギュッと寄せて、離すと「ぶるんっ！」と解放）
+    const squeezeBtn = document.getElementById("actionSqueezeBtn");
+    function startSqueeze() {
+      isSqueezing = true;
+      squeezeBtn.classList.add("active");
+    }
+    function endSqueeze() {
+      if (!isSqueezing) return;
+      isSqueezing = false;
+      squeezeBtn.classList.remove("active");
+      // 解放時のぷるん跳ね返り
+      const m = currentPreset.mass;
+      leftRig.applyGlobalImpulse(-0.65 * m, -0.55 * m, 0.45 * m);
+      rightRig.applyGlobalImpulse(0.65 * m, -0.55 * m, 0.45 * m);
+    }
+    squeezeBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); startSqueeze(); });
+    window.addEventListener("pointerup", endSqueeze);
+    window.addEventListener("pointercancel", endSqueeze);
+
+    // ジャンプ揺れ
     document.getElementById("actionJumpBtn").addEventListener("click", () => {
-      bodyMotion.vy = 2.6;
-      for (const bust of busts) {
-        bust.addImpulse(0, -1.4 * currentPreset.mass, 0.55 * currentPreset.mass, 0.45 * currentPreset.mass);
+      bodyMotion.vy = 2.75;
+      const m = currentPreset.mass;
+      for (const rig of rigs) {
+        rig.applyGlobalImpulse(0, -1.65 * m, 0.55 * m);
       }
     });
 
-    document.getElementById("actionShakeBtn").addEventListener("click", () => {
-      bodyMotion.shakeTimer = 1.25;
-      leftBust.addImpulse(-1.3 * currentPreset.mass, 0.35 * currentPreset.mass, 0.3 * currentPreset.mass, 0);
-      rightBust.addImpulse(1.3 * currentPreset.mass, -0.35 * currentPreset.mass, 0.3 * currentPreset.mass, 0);
+    // ジョギング揺れ（トグル）
+    const jogBtn = document.getElementById("actionJogBtn");
+    jogBtn.addEventListener("click", () => {
+      isJogging = !isJogging;
+      jogBtn.classList.toggle("active", isJogging);
     });
 
-    // 視点リセット・UI表示切替
+    // 左右シェイク
+    document.getElementById("actionShakeBtn").addEventListener("click", () => {
+      bodyMotion.shakeTimer = 1.35;
+      const m = currentPreset.mass;
+      leftRig.applyGlobalImpulse(-1.45 * m, 0.35 * m, 0.35 * m);
+      rightRig.applyGlobalImpulse(1.45 * m, -0.35 * m, 0.35 * m);
+    });
+
+    // ライティングプリセット切替（スタジオ / ビーチ陽光 / ナイト）
+    const LIGHT_MODES = [
+      {
+        label: "照明: スタジオ",
+        bodyClass: "",
+        exposure: 1.04, envInt: 0.42,
+        keyColor: 0xfff1e4, keyInt: 1.55, keyPos: [2.2, 3.0, 3.6],
+        fillColor: 0xffb5a3, fillInt: 0.72,
+        rimColor: 0xd2e4ff, rimInt: 1.05
+      },
+      {
+        label: "照明: ビーチ",
+        bodyClass: "scene-beach",
+        exposure: 1.12, envInt: 0.58,
+        keyColor: 0xfff7dc, keyInt: 2.05, keyPos: [3.2, 4.2, 2.8],
+        fillColor: 0x9cd8ff, fillInt: 0.65,
+        rimColor: 0xffe6b8, rimInt: 0.85
+      },
+      {
+        label: "照明: ナイト",
+        bodyClass: "scene-night",
+        exposure: 0.96, envInt: 0.24,
+        keyColor: 0xffd2e5, keyInt: 1.18, keyPos: [1.8, 2.2, 3.2],
+        fillColor: 0x7c68c8, fillInt: 0.55,
+        rimColor: 0xff7eb3, rimInt: 1.65
+      }
+    ];
+
+    const lightModeBtn = document.getElementById("lightModeBtn");
+    lightModeBtn.addEventListener("click", () => {
+      lightModeIdx = (lightModeIdx + 1) % LIGHT_MODES.length;
+      const lm = LIGHT_MODES[lightModeIdx];
+      lightModeBtn.textContent = lm.label;
+      document.body.className = lm.bodyClass;
+      renderer.toneMappingExposure = lm.exposure;
+      scene.environmentIntensity = lm.envInt;
+      keyLight.color.setHex(lm.keyColor);
+      keyLight.intensity = lm.keyInt;
+      keyLight.position.set(...lm.keyPos);
+      sssFillLight.color.setHex(lm.fillColor);
+      sssFillLight.intensity = lm.fillInt;
+      rimLight.color.setHex(lm.rimColor);
+      rimLight.intensity = lm.rimInt;
+    });
+
+    // 視点リセット・UI 隠す
     document.getElementById("resetCamBtn").addEventListener("click", () => {
       camState.targetYaw = 0;
-      camState.targetPitch = 0.06;
-      camState.targetDist = 3.15;
+      camState.targetPitch = 0.04;
+      camState.targetDist = 2.85;
     });
 
     const panelEl = document.getElementById("controlPanel");
@@ -1555,19 +2461,18 @@
       toggleUiBtn.textContent = hidden ? "UI 表示" : "UI 隠す";
     });
 
-    // 初期反映
+    // 初期化
     selectCup(currentCupIdx);
 
-    // リサイズ対応
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // =========================================================
-    // メインアニメーションループ
-    // =========================================================
+    // =========================================================================
+    // メインループ
+    // =========================================================================
     let lastTime = performance.now();
 
     function animate(now) {
@@ -1575,9 +2480,10 @@
       const dt = Math.min(0.033, (now - lastTime) / 1000);
       lastTime = now;
 
-      stepPhysics(dt);
-      leftBust.updateGeometry(currentPreset);
-      rightBust.updateGeometry(currentPreset);
+      stepSoftBodyPhysics(dt);
+      applyPhysicsToBody(currentPreset);
+      leftBikini.applyPhysics(leftRig, currentPreset);
+      rightBikini.applyPhysics(rightRig, currentPreset);
       updateBikiniStraps(currentPreset);
       updateCamera(dt);
 
