@@ -490,15 +490,21 @@
         }
         vUv = texUv;
 
-        // 頂点側でも双方向フロー補間して本物の3D深度 Z を取得
+        // 頂点側でも2ステップ双方向フロー補間して本物の3D深度 Z をフラグメントと高精度同期
         vec2 f0 = decodeFwd(texture2D(uFlow, texUv));
         vec2 b0 = decodeBwd(texture2D(uFlow, texUv));
-        // 画像Y下向き -> WebGL UV (flipY=true) では Y上向きなので y 成分を反転
         f0.y = -f0.y;
         b0.y = -b0.y;
 
         vec2 uv0 = clamp(texUv - uT * f0, 0.002, 0.998);
         vec2 uv1 = clamp(texUv - (1.0 - uT) * b0, 0.002, 0.998);
+
+        vec2 f1 = decodeFwd(texture2D(uFlow, uv0));
+        vec2 b1 = decodeBwd(texture2D(uFlow, uv1));
+        f1.y = -f1.y;
+        b1.y = -b1.y;
+        uv0 = clamp(texUv - uT * f1, 0.002, 0.998);
+        uv1 = clamp(texUv - (1.0 - uT) * b1, 0.002, 0.998);
 
         vec4 g0 = texture2D(uGeom0, uv0);
         vec4 g1 = texture2D(uGeom1, uv1);
@@ -616,12 +622,16 @@
         vec3 albedo = mix(c0, c1, w);
         vec4 geom = mix(g0, g1, w);
 
-        float alpha = smoothstep(0.12, 0.78, geom.a);
+        float alpha = smoothstep(0.24, 0.86, geom.a);
+        // 境界の薄い白ハロー（無彩色高輝度の背景混入）をダーク背景時に自動除去
+        float edgeZone = 1.0 - smoothstep(0.55, 0.95, geom.a);
+        float whiteLike = smoothstep(0.76, 0.92, min(albedo.r, min(albedo.g, albedo.b)));
+        alpha *= (1.0 - edgeZone * whiteLike * uDarkBg * 0.85);
         if (uHeadless > 0.5) {
           // 首上端の柔らかなフェードアウト
           alpha *= smoothstep(0.645, 0.615, uv.y);
         }
-        if (alpha < 0.02) discard;
+        if (alpha < 0.03) discard;
 
         // 3D 単位法線ベクトル復元 (geom.r = Nx, geom.g = Ny)
         vec2 nXY = (geom.rg * 255.0 - 128.0) / 127.0;
@@ -973,7 +983,7 @@
         const v = btn.dataset.view;
         if (v === "front") { angle = 0; camState.targetPitch = 0.04; camState.targetDist = 2.82; camState.targetPanY = 0; }
         else if (v === "bust") { angle = 18; camState.targetPitch = 0.14; camState.targetDist = 1.62; camState.targetPanY = -0.10; }
-        else if (v === "tiltTop") { angle = 26; camState.targetPitch = 0.36; camState.targetDist = 2.15; camState.targetPanY = -0.04; }
+        else if (v === "tiltTop") { angle = 26; camState.targetPitch = 0.32; camState.targetDist = 2.48; camState.targetPanY = 0.05; }
         else if (v === "left") { angle = 90; camState.targetPitch = 0.04; camState.targetDist = 2.75; camState.targetPanY = 0; }
         else if (v === "back") { angle = 180; camState.targetPitch = 0.04; camState.targetDist = 2.82; camState.targetPanY = 0; }
         else if (v === "right") { angle = 270; camState.targetPitch = 0.04; camState.targetDist = 2.75; camState.targetPanY = 0; }
