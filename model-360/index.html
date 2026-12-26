@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>360° Photorealistic Character Turntable</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      color: #1f2329;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #ffffff 62%, #f5f6f8 100%);
+      overflow: hidden;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      overflow: hidden;
+    }
+
+    #stage.grabbing {
+      cursor: grabbing;
+    }
+
+    #viewport {
+      position: relative;
+      height: min(86vh, calc(100vw * 1.42));
+      aspect-ratio: 2 / 3;
+      max-width: 96vw;
+      will-change: transform;
+      transform-origin: center center;
+    }
+
+    #glcanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+    }
+
+    /* ローディング表示 */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      transition: opacity 0.35s ease;
+    }
+
+    #loader.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #2b2f38;
+    }
+
+    .loader-bar {
+      width: 220px;
+      height: 5px;
+      background: #eaedf2;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .loader-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2b2f38, #ff5493);
+      transition: width 0.12s ease;
+    }
+
+    .loader-sub {
+      font-size: 0.76rem;
+      color: #7c8492;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 上部バー */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+      gap: 12px;
+    }
+
+    .card {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      border-radius: 14px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+    }
+
+    .info-pill {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 14px;
+    }
+
+    .compass {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .meta-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .meta-deg {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #151922;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-side {
+      font-size: 0.72rem;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      pointer-events: auto;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(10px);
+      color: #252a34;
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .btn:hover {
+      background: #f3f5f8;
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+
+    .btn.active {
+      background: #181b22;
+      color: #ffffff;
+      border-color: #181b22;
+    }
+
+    .btn.accent.active {
+      background: #e8467e;
+      border-color: #e8467e;
+      color: #ffffff;
+    }
+
+    /* 360° 回転リングインジケーター */
+    .orbit-ring {
+      position: fixed;
+      bottom: 118px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(360px, 68vw);
+      height: 36px;
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0.7;
+    }
+
+    /* 下部操作ドック */
+    .dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(700px, calc(100% - 24px));
+      padding: 11px 14px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .play-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #181b22;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .play-btn:hover {
+      background: #303645;
+    }
+
+    .play-btn:active {
+      transform: scale(0.94);
+    }
+
+    .seek-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #e5e8ee;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .seek-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #181b22;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .zoom-val {
+      min-width: 44px;
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #4b5563;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      font-size: 0.69rem;
+      color: #8891a0;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .btn {
+        padding: 5px 9px;
+        font-size: 0.72rem;
+      }
+      .info-pill {
+        padding: 6px 10px;
+      }
+      .orbit-ring {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-title">360° フォトリアルモデルを読み込み中...</div>
+    <div class="loader-bar"><div id="loaderFill" class="loader-fill"></div></div>
+    <div id="loaderSub" class="loader-sub">0 / 32</div>
+  </div>
+
+  <div id="app">
+    <div class="top-bar">
+      <div class="card info-pill">
+        <svg class="compass" viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="19" fill="none" stroke="#e2e6ee" stroke-width="2" />
+          <circle cx="22" cy="5" r="2" fill="#9aa3b2" />
+          <g id="needle" transform="rotate(0 22 22)">
+            <path d="M22 6 L25 22 L22 25 L19 22 Z" fill="#e8467e" />
+            <circle cx="22" cy="22" r="2.6" fill="#181b22" />
+          </g>
+        </svg>
+        <div class="meta-col">
+          <div id="degText" class="meta-deg">0.0°</div>
+          <div id="sideText" class="meta-side">正面 · Flow 補間</div>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <button id="headlessBtn" class="btn accent" type="button">顔なし (首下)</button>
+        <button id="flowBtn" class="btn active" type="button">フロー補間: ON</button>
+        <button class="btn" data-rate="1" type="button">1×</button>
+        <button class="btn" data-rate="0.5" type="button">0.5×</button>
+        <button class="btn" data-rate="0.25" type="button">0.25×</button>
+      </div>
+    </div>
+
+    <div id="stage">
+      <div id="viewport">
+        <canvas id="glcanvas" width="960" height="1440"></canvas>
+      </div>
+    </div>
+
+    <svg class="orbit-ring" viewBox="0 0 360 46" aria-hidden="true">
+      <ellipse cx="180" cy="23" rx="166" ry="15" fill="none" stroke="#dce1ea" stroke-width="1.5" stroke-dasharray="4 4" />
+      <circle id="orbitDot" cx="180" cy="38" r="5" fill="#e8467e" />
+    </svg>
+
+    <div class="card dock">
+      <div class="seek-row">
+        <button id="playBtn" class="play-btn" type="button" title="自動回転 (Space)" aria-label="再生/一時停止">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <path id="playIcon" d="M4 2.5 L13.5 8 L4 13.5 Z" />
+          </svg>
+        </button>
+        <input id="seek" class="seek-slider" type="range" min="0" max="360" step="0.1" value="0" aria-label="角度シーク" />
+      </div>
+
+      <div class="dock-controls">
+        <div class="group">
+          <button class="btn" data-view="front" type="button">正面</button>
+          <button class="btn" data-view="bust" type="button">胸元アップ</button>
+          <button class="btn" data-view="left" type="button">左側面</button>
+          <button class="btn" data-view="back" type="button">背面</button>
+          <button class="btn" data-view="right" type="button">右側面</button>
+        </div>
+
+        <div class="group">
+          <button id="zoomOutBtn" class="btn" type="button">−</button>
+          <span id="zoomPct" class="zoom-val" title="クリックで100%へ戻す">100%</span>
+          <button id="zoomInBtn" class="btn" type="button">＋</button>
+          <button id="resetBtn" class="btn" type="button">リセット</button>
+        </div>
+      </div>
+
+      <div class="hint">
+        横ドラッグで360°回転（慣性付き） ｜ ホイール・ダブルクリックで拡大 ｜ 拡大中は縦ドラッグで位置移動 ｜ Spaceで自動回転
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =====================================================================
+      // 16方向キーフレームの実測角度テーブル（360° 等角速度化）
+      // =====================================================================
+      const NUM_KEYS = 16;
+      const KEY_ANGLES = [
+        0, 22, 44, 65, 90,
+        130, 146, 171, 180,
+        189, 214, 230, 270,
+        294, 315, 338
+      ];
+
+      // フローテクスチャの正規化レンジ (compute_flow.mjs と完全一致)
+      const MAX_DISP_U = 36.0 / 120.0;
+      const MAX_DISP_V = 20.0 / 180.0;
+
+      // =====================================================================
+      // WebGL 双方向オプティカルフロー・リアルタイム補間シェーダー
+      // =====================================================================
+      const canvas = document.getElementById("glcanvas");
+      const gl = canvas.getContext("webgl", {
+        alpha: false,
+        antialias: true,
+        preserveDrawingBuffer: true
+      });
+
+      if (!gl) {
+        alert("WebGL がサポートされていません。");
+        return;
+      }
+
+      const VS_SRC = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const FS_SRC = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform sampler2D uTex0;
+        uniform sampler2D uTex1;
+        uniform sampler2D uFlow;
+        uniform float uT;
+        uniform float uUseFlow;
+        uniform vec2 uMaxDisp;
+        uniform float uHeadless;
+
+        vec2 decodeFwd(vec4 f) {
+          return (f.rg * 255.0 - 128.0) / 127.0 * uMaxDisp;
+        }
+        vec2 decodeBwd(vec4 f) {
+          return (f.ba * 255.0 - 128.0) / 127.0 * uMaxDisp;
+        }
+
+        // 白背景判定（1.0 = 人物, 0.0 = 白背景）
+        float fgMask(vec3 c) {
+          float m = min(c.r, min(c.g, c.b));
+          return clamp((0.975 - m) / 0.075, 0.0, 1.0);
+        }
+
+        void main() {
+          // 顔なしモード時は首下（y >= 0.34）のみを表示し、首上は純白で滑らかに隠す
+          vec2 uv = vUv;
+          if (uHeadless > 0.5) {
+            // 首下〜ビキニボトムが画面いっぱいに美しく収まるようにリフレーム
+            uv.y = mix(0.355, 0.995, vUv.y);
+            uv.x = mix(0.06, 0.94, vUv.x);
+          }
+
+          vec3 outColor;
+
+          if (uUseFlow < 0.5 || uT < 0.004 || uT > 0.996) {
+            outColor = (uT < 0.5)
+              ? texture2D(uTex0, uv).rgb
+              : texture2D(uTex1, uv).rgb;
+          } else {
+            // 3ステップ固定点反復による高精度・双方向中間時刻ワーピング
+            vec2 uv0 = uv;
+            vec2 uv1 = uv;
+
+            vec2 f0 = decodeFwd(texture2D(uFlow, uv));
+            vec2 b0 = decodeBwd(texture2D(uFlow, uv));
+            uv0 = clamp(uv - uT * f0, 0.001, 0.999);
+            uv1 = clamp(uv - (1.0 - uT) * b0, 0.001, 0.999);
+
+            vec2 f1 = decodeFwd(texture2D(uFlow, uv0));
+            vec2 b1 = decodeBwd(texture2D(uFlow, uv1));
+            uv0 = clamp(uv - uT * f1, 0.001, 0.999);
+            uv1 = clamp(uv - (1.0 - uT) * b1, 0.001, 0.999);
+
+            vec2 f2 = decodeFwd(texture2D(uFlow, uv0));
+            vec2 b2 = decodeBwd(texture2D(uFlow, uv1));
+            uv0 = clamp(uv - uT * f2, 0.001, 0.999);
+            uv1 = clamp(uv - (1.0 - uT) * b2, 0.001, 0.999);
+
+            vec3 c0 = texture2D(uTex0, uv0).rgb;
+            vec3 c1 = texture2D(uTex1, uv1).rgb;
+
+            // 前後一貫性エラー（オクルージョン領域ではズレが大きくなる）
+            float consErr = length(f2 + b2);
+            float occ = smoothstep(0.025, 0.14, consErr);
+
+            // 前景マスクの差（片方が背景に外れている場合は近いフレーム側を優先）
+            float m0 = fgMask(c0);
+            float m1 = fgMask(c1);
+            float maskDiff = abs(m0 - m1);
+
+            float baseW = smoothstep(0.0, 1.0, uT);
+            // オクルージョンや輪郭境界では時間的に近い側へ鋭く寄せてゴースト（二重像）を抑制
+            float sharpW = smoothstep(0.28, 0.72, uT);
+            float w = mix(baseW, sharpW, clamp(occ * 0.75 + maskDiff * 0.55, 0.0, 0.92));
+
+            outColor = mix(c0, c1, w);
+          }
+
+          // 顔なしモード上端のさりげないフェード
+          if (uHeadless > 0.5) {
+            float topFade = smoothstep(0.0, 0.035, vUv.y);
+            outColor = mix(vec3(1.0), outColor, topFade);
+          }
+
+          gl_FragColor = vec4(outColor, 1.0);
+        }
+      `;
+
+      function compileShader(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          console.error(gl.getShaderInfoLog(sh));
+        }
+        return sh;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SRC));
+      gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+      const locTex0 = gl.getUniformLocation(prog, "uTex0");
+      const locTex1 = gl.getUniformLocation(prog, "uTex1");
+      const locFlow = gl.getUniformLocation(prog, "uFlow");
+      const locT = gl.getUniformLocation(prog, "uT");
+      const locUseFlow = gl.getUniformLocation(prog, "uUseFlow");
+      const locMaxDisp = gl.getUniformLocation(prog, "uMaxDisp");
+      const locHeadless = gl.getUniformLocation(prog, "uHeadless");
+
+      gl.uniform1i(locTex0, 0);
+      gl.uniform1i(locTex1, 1);
+      gl.uniform1i(locFlow, 2);
+      gl.uniform2f(locMaxDisp, MAX_DISP_U, MAX_DISP_V);
+
+      const keyTextures = new Array(NUM_KEYS);
+      const flowTextures = new Array(NUM_KEYS);
+
+      function uploadTexture(img, isFlow) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, isFlow ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        return tex;
+      }
+
+      function loadImg(url) {
+        return new Promise((resolve, reject) => {
+          const im = new Image();
+          im.decoding = "async";
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error("Failed to load " + url));
+          im.src = url;
+        });
+      }
+
+      // =====================================================================
+      // ビューワー状態とインタラクション（Ivory-360 風 滑らかターンテーブル）
+      // =====================================================================
+      let ready = false;
+      let angle = 0;         // 0 .. 360
+      let angularVel = 0;    // ドラッグ離し後の慣性速度 (deg/s)
+      let isPlaying = false;
+      let playRate = 1.0;    // 1.0 = 8秒/周 (45 deg/s)
+      let useFlow = true;
+      let headlessMode = false;
+
+      // ズーム＆パン状態
+      let zoom = 1.0;
+      let panX = 0;
+      let panY = 0;
+      let targetZoom = 1.0;
+      let targetPanX = 0;
+      let targetPanY = 0;
+
+      const stage = document.getElementById("stage");
+      const viewport = document.getElementById("viewport");
+      const seek = document.getElementById("seek");
+      const degText = document.getElementById("degText");
+      const sideText = document.getElementById("sideText");
+      const needle = document.getElementById("needle");
+      const orbitDot = document.getElementById("orbitDot");
+      const playIcon = document.getElementById("playIcon");
+      const zoomPct = document.getElementById("zoomPct");
+
+      const wrap360 = (a) => ((a % 360) + 360) % 360;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+      /** 現在の連続角度 angle から挟み込むキーフレーム (idx0, idx1) と比率 t を算出 */
+      function resolveSegment(deg) {
+        const a = wrap360(deg);
+        for (let i = 0; i < NUM_KEYS; i++) {
+          const a0 = KEY_ANGLES[i];
+          const a1 = (i === NUM_KEYS - 1) ? 360 : KEY_ANGLES[i + 1];
+          if (a >= a0 && a < a1) {
+            return {
+              idx0: i,
+              idx1: (i + 1) % NUM_KEYS,
+              t: (a - a0) / (a1 - a0)
+            };
+          }
+        }
+        return { idx0: 0, idx1: 1, t: 0 };
+      }
+
+      function getDirectionLabel(deg) {
+        const names = ["正面", "左斜め前", "左側面", "左斜め後ろ", "背面", "右斜め後ろ", "右側面", "右斜め前"];
+        return names[Math.round(wrap360(deg) / 45) % 8];
+      }
+
+      function renderFrame() {
+        if (!ready) return;
+        const a = wrap360(angle);
+        const seg = resolveSegment(a);
+
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, keyTextures[seg.idx0]);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, keyTextures[seg.idx1]);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, flowTextures[seg.idx0]);
+
+        gl.uniform1f(locT, seg.t);
+        gl.uniform1f(locUseFlow, useFlow ? 1.0 : 0.0);
+        gl.uniform1f(locHeadless, headlessMode ? 1.0 : 0.0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // HUD 同期
+        degText.textContent = `${a.toFixed(1)}°`;
+        sideText.textContent = `${getDirectionLabel(a)} · ${useFlow ? "双方向フロー補間" : "16方向ステップ"}`;
+        needle.setAttribute("transform", `rotate(${a} 22 22)`);
+        const rad = (a * Math.PI) / 180;
+        orbitDot.setAttribute("cx", (180 - 166 * Math.sin(rad)).toFixed(1));
+        orbitDot.setAttribute("cy", (23 + 15 * Math.cos(rad)).toFixed(1));
+        seek.value = a.toFixed(1);
+      }
+
+      function setPlay(on) {
+        isPlaying = on;
+        if (on) angularVel = 0;
+        playIcon.setAttribute("d", on
+          ? "M3.5 2.5 H6.5 V13.5 H3.5 Z M9.5 2.5 H12.5 V13.5 H9.5 Z"
+          : "M4 2.5 L13.5 8 L4 13.5 Z"
+        );
+      }
+
+      function setZoomTarget(z, px = targetPanX, py = targetPanY) {
+        targetZoom = clamp(z, 1.0, 3.2);
+        if (targetZoom <= 1.01) {
+          targetPanX = 0;
+          targetPanY = 0;
+        } else {
+          const maxPan = (targetZoom - 1) * 42;
+          targetPanX = clamp(px, -maxPan, maxPan);
+          targetPanY = clamp(py, -maxPan * 1.15, maxPan * 1.15);
+        }
+        zoomPct.textContent = `${Math.round(targetZoom * 100)}%`;
+      }
+
+      // ポインタードラッグ操作（横ドラッグ回転・拡大時縦ドラッグパン・慣性）
+      let drag = null;
+
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || drag) return;
+        setPlay(false);
+        angularVel = 0;
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add("grabbing");
+        drag = {
+          id: e.pointerId,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          startX: e.clientX,
+          startY: e.clientY,
+          axis: null,
+          lastTime: performance.now()
+        };
+      });
+
+      stage.addEventListener("pointermove", (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const now = performance.now();
+        const dt = Math.max(0.004, (now - drag.lastTime) / 1000);
+        const dx = e.clientX - drag.lastX;
+        const dy = e.clientY - drag.lastY;
+        const totalDx = e.clientX - drag.startX;
+        const totalDy = e.clientY - drag.startY;
+
+        if (targetZoom > 1.05 && !drag.axis) {
+          if (Math.hypot(totalDx, totalDy) > 6) {
+            drag.axis = Math.abs(totalDy) > 1.25 * Math.abs(totalDx) ? "pan" : "rotate";
+          }
+        }
+
+        if (drag.axis === "pan") {
+          setZoomTarget(targetZoom, targetPanX + dx * 0.14, targetPanY + dy * 0.14);
+        } else {
+          const degPerPx = 360 / Math.min(window.innerWidth * 1.35, 760);
+          const dAng = -dx * degPerPx;
+          angle = wrap360(angle + dAng);
+          angularVel = clamp(dAng / dt, -320, 320);
+        }
+
+        drag.lastX = e.clientX;
+        drag.lastY = e.clientY;
+        drag.lastTime = now;
+      });
+
+      function endDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        drag = null;
+        stage.classList.remove("grabbing");
+      }
+
+      stage.addEventListener("pointerup", endDrag);
+      stage.addEventListener("pointercancel", endDrag);
+
+      stage.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        setZoomTarget(targetZoom - e.deltaY * 0.0018);
+      }, { passive: false });
+
+      stage.addEventListener("dblclick", () => {
+        if (targetZoom > 1.15) setZoomTarget(1.0, 0, 0);
+        else setZoomTarget(2.1, 0, -14);
+      });
+
+      // UI ボタン連携
+      document.getElementById("playBtn").addEventListener("click", () => setPlay(!isPlaying));
+      seek.addEventListener("input", () => {
+        setPlay(false);
+        angularVel = 0;
+        angle = parseFloat(seek.value) || 0;
+      });
+
+      const rateBtns = document.querySelectorAll("[data-rate]");
+      function updateRate(r) {
+        playRate = r;
+        rateBtns.forEach((b) => b.classList.toggle("active", parseFloat(b.dataset.rate) === r));
+      }
+      rateBtns.forEach((b) => b.addEventListener("click", () => updateRate(parseFloat(b.dataset.rate))));
+      updateRate(1.0);
+
+      const flowBtn = document.getElementById("flowBtn");
+      flowBtn.addEventListener("click", () => {
+        useFlow = !useFlow;
+        flowBtn.classList.toggle("active", useFlow);
+        flowBtn.textContent = useFlow ? "フロー補間: ON" : "フロー補間: OFF";
+      });
+
+      const headlessBtn = document.getElementById("headlessBtn");
+      headlessBtn.addEventListener("click", () => {
+        headlessMode = !headlessMode;
+        headlessBtn.classList.toggle("active", headlessMode);
+        setZoomTarget(1.0, 0, 0);
+      });
+
+      document.querySelectorAll("[data-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setPlay(false);
+          angularVel = 0;
+          const v = btn.dataset.view;
+          if (v === "front") { angle = 0; setZoomTarget(1.0, 0, 0); }
+          else if (v === "bust") {
+            angle = 0;
+            setZoomTarget(headlessMode ? 1.55 : 2.15, 0, headlessMode ? 8 : -22);
+          }
+          else if (v === "left") { angle = 90; setZoomTarget(1.0, 0, 0); }
+          else if (v === "back") { angle = 180; setZoomTarget(1.0, 0, 0); }
+          else if (v === "right") { angle = 270; setZoomTarget(1.0, 0, 0); }
+        });
+      });
+
+      document.getElementById("zoomInBtn").addEventListener("click", () => setZoomTarget(targetZoom + 0.3));
+      document.getElementById("zoomOutBtn").addEventListener("click", () => setZoomTarget(targetZoom - 0.3));
+      zoomPct.addEventListener("click", () => setZoomTarget(1.0, 0, 0));
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        setPlay(false);
+        angularVel = 0;
+        angle = 0;
+        updateRate(1.0);
+        setZoomTarget(1.0, 0, 0);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target === seek) return;
+        if (e.code === "Space") { e.preventDefault(); setPlay(!isPlaying); }
+        else if (e.code === "ArrowLeft") { e.preventDefault(); setPlay(false); angle = wrap360(angle - 3); }
+        else if (e.code === "ArrowRight") { e.preventDefault(); setPlay(false); angle = wrap360(angle + 3); }
+        else if (e.code === "Home") { e.preventDefault(); document.getElementById("resetBtn").click(); }
+      });
+
+      // =====================================================================
+      // アセット並列ロード＆メインループ開始
+      // =====================================================================
+      const loader = document.getElementById("loader");
+      const loaderFill = document.getElementById("loaderFill");
+      const loaderSub = document.getElementById("loaderSub");
+      let loadedCount = 0;
+      const totalAssets = NUM_KEYS * 2;
+
+      function markLoaded() {
+        loadedCount++;
+        loaderFill.style.width = `${Math.round((loadedCount / totalAssets) * 100)}%`;
+        loaderSub.textContent = `${loadedCount} / ${totalAssets}`;
+      }
+
+      async function boot() {
+        const tasks = [];
+        for (let i = 0; i < NUM_KEYS; i++) {
+          const pad = String(i).padStart(2, "0");
+          tasks.push(
+            loadImg(`./assets/key_${pad}.jpg`).then((im) => {
+              keyTextures[i] = uploadTexture(im, false);
+              markLoaded();
+            })
+          );
+          tasks.push(
+            loadImg(`./assets/flow_${pad}.png`).then((im) => {
+              flowTextures[i] = uploadTexture(im, true);
+              markLoaded();
+            })
+          );
+        }
+        await Promise.all(tasks);
+        ready = true;
+        loader.classList.add("done");
+        setPlay(true); // 起動時はゆっくり自動回転でお披露目
+        updateRate(0.5);
+        requestAnimationFrame(loop);
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (isPlaying) {
+          angle = wrap360(angle + 45.0 * playRate * dt);
+        } else if (!drag && Math.abs(angularVel) > 0.2) {
+          angle = wrap360(angle + angularVel * dt);
+          angularVel *= Math.exp(-5.2 * dt);
+        }
+
+        // ズーム・パンの滑らかな補間
+        const s = 1 - Math.exp(-12 * dt);
+        zoom += (targetZoom - zoom) * s;
+        panX += (targetPanX - panX) * s;
+        panY += (targetPanY - panY) * s;
+        viewport.style.transform = `translate(${panX.toFixed(2)}%, ${panY.toFixed(2)}%) scale(${zoom.toFixed(4)})`;
+
+        renderFrame();
+        requestAnimationFrame(loop);
+      }
+
+      boot().catch((err) => {
+        console.error(err);
+        loaderSub.textContent = "読み込みエラー: " + err.message;
+      });
+    })();
+  </script>
+</body>
+</html>
