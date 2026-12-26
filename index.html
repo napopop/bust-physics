@@ -746,22 +746,22 @@
       // 4. 肩（三角筋）〜脇〜上腕〜肘付近（画面下まで自然に伸ばしてブツ切り感ゼロ！）
       if (includeArms) {
         const dDeltoid  = sdEllipsoid(ax, y, z, 0.475, 0.445, -0.022, 0.158, 0.155, 0.142);
-        const dUpperArm = sdCapsuleTaper(ax, y, z, 0.505, 0.42, -0.026, 0.595, -0.18, -0.052, 0.132, 0.106);
-        const dLowerArm = sdCapsuleTaper(ax, y, z, 0.595, -0.18, -0.052, 0.635, -0.98, -0.032, 0.106, 0.092);
-        let dArm = smin(dDeltoid, dUpperArm, 0.10);
-        dArm = smin(dArm, dLowerArm, 0.08);
+        const dUpperArm = sdCapsuleTaper(ax, y, z, 0.505, 0.42, -0.026, 0.590, -0.18, -0.050, 0.132, 0.106);
+        const dLowerArm = sdCapsuleTaper(ax, y, z, 0.590, -0.18, -0.050, 0.628, -0.98, -0.032, 0.106, 0.092);
+        let dArm = smin(dDeltoid, dUpperArm, 0.11);
+        dArm = smin(dArm, dLowerArm, 0.15);
 
         // 脇の下のくびれを保ちつつ、肩は完全にシームレス融合
-        const armBlend = y > 0.26 ? 0.115 : 0.035;
+        const armBlend = y > 0.26 ? 0.118 : 0.035;
         dTorso = smin(dTorso, dArm, armBlend);
       }
 
       // 5. 解剖学的マイクロディテール
-      // 鎖骨の繊細な浮き立ちと上側のくぼみ
-      const dClavicle = sdCapsuleTaper(ax, y, z, 0.075, 0.545, 0.148, 0.395, 0.548, 0.068, 0.022, 0.018);
-      dTorso = smin(dTorso, dClavicle, 0.042);
-      const dSupraClav = sdCapsuleTaper(ax, y, z, 0.11, 0.605, 0.135, 0.34, 0.598, 0.075, 0.028, 0.022);
-      dTorso = smax(dTorso, -dSupraClav, 0.035);
+      // 鎖骨の繊細な浮き立ちと上側のくぼみ（グリッド凹凸が出ないよう滑らかにブレンド）
+      const dClavicle = sdCapsuleTaper(ax, y, z, 0.085, 0.542, 0.146, 0.395, 0.548, 0.068, 0.024, 0.020);
+      dTorso = smin(dTorso, dClavicle, 0.058);
+      const dSupraClav = sdCapsuleTaper(ax, y, z, 0.125, 0.608, 0.132, 0.345, 0.600, 0.072, 0.032, 0.026);
+      dTorso = smax(dTorso, -dSupraClav, 0.055);
 
       // 背骨の縦溝と肩甲骨の柔らかな陰影
       const dSpine = sdCapsuleTaper(x, y, z, 0, 0.52, -0.225, 0, -0.82, -0.235, 0.036, 0.042);
@@ -1053,7 +1053,7 @@
         }
       }
 
-      for (let iter = 0; iter < 5; iter++) {
+      for (let iter = 0; iter < 7; iter++) {
         taubinPass(0.50);
         taubinPass(-0.53);
       }
@@ -1068,8 +1068,8 @@
         tmpV.set(pos[i3], pos[i3 + 1], pos[i3 + 2]);
         const d0 = evalFullBodySDF(tmpV.x, tmpV.y, tmpV.z, preset);
         evalSDFNormal(tmpV.x, tmpV.y, tmpV.z, preset, nVec);
-        // 厳密に等値面へ吸い付けて鎖骨・谷間・おへそのキレを際立たせる
-        tmpV.addScaledVector(nVec, -d0 * 0.72);
+        // 滑らかさを保ちつつ精密に等値面へ沿わせる
+        tmpV.addScaledVector(nVec, -d0 * 0.52);
         pos[i3] = tmpV.x;
         pos[i3 + 1] = tmpV.y;
         pos[i3 + 2] = tmpV.z;
@@ -1392,19 +1392,19 @@
             const k = iv * row + iu;
 
             // バスト中心からの球面角 (az: 横角, el: 縦角) で本物の三角ビキニを定義
-            // 上に向かって優雅にすぼまり、下辺は下乳の丸みをしっかり包む黄金比！
+            // バストの丸みを美しく包みつつ、上乳・谷間・サイドブーブが黄金比で映えるデザイン
             const s = (u - 0.5) * 2; // -1 .. +1
-            const taper = 1.0 - Math.pow(v, 0.88) * 0.88;
+            const taper = 1.0 - Math.pow(v, 0.86) * 0.88;
             // 内側（谷間）と外側（脇）がわずかに美しくカーブするセクシーシルエット
-            const waistPinch = 1.0 - 0.11 * Math.sin(v * Math.PI);
-            // 内側（谷間側）は中央に食い込まないよう自然に調整
+            const waistPinch = 1.0 - 0.09 * Math.sin(v * Math.PI);
+            // 外側も自然にカバーしつつ谷間と横乳の立体感を美しく残す
             const isInner = (s * this.side < 0);
-            const maxAz = isInner ? 0.82 : 1.06;
+            const maxAz = isInner ? 0.96 : 1.28;
             const az = s * taper * waistPinch * maxAz;
 
-            // 下辺は下乳の下側までしっかり包み、上端はデコルテの美しい位置へ
-            const elBottom = -0.96 - 0.12 * Math.cos(s * Math.PI * 0.5);
-            const elTop = 0.86;
+            // 下辺は下乳の丸みをしっかり包み、上端はデコルテの優雅な位置へ
+            const elBottom = -1.00 - 0.10 * Math.cos(s * Math.PI * 0.5);
+            const elTop = 0.98;
             const el = THREE.MathUtils.lerp(elBottom, elTop, v);
 
             // バスト中心から方向 (az, el) にレイを伸ばし、SDF ゼロ等値面＋布厚みへ厳密射影！
@@ -1570,49 +1570,76 @@
     let strapCache = null;
 
     function rebuildStrapCache(preset) {
-      // 首の後ろ〜鎖骨〜デコルテ上部の肌表面密着パスを事前射影
-      function projectCurvePoints(rawPts, offset) {
+      // ピンと張った自然な水着紐を生成（肌へ密着させつつ、移動平均スムージング＋埋没押し戻しで波打ちゼロ！）
+      function buildTautStrapCurve(rawPts, offset, useCoreOnly = false) {
         const baseCurve = new THREE.CatmullRomCurve3(rawPts);
-        const sampled = baseCurve.getPoints(20);
-        for (const pt of sampled) {
-          projectToSurface(pt, offset, preset, 7);
+        const pts = baseCurve.getPoints(24);
+        const n = new THREE.Vector3();
+
+        for (const pt of pts) {
+          if (useCoreOnly) projectToCoreTorso(pt, offset, 7);
+          else projectToSurface(pt, offset, preset, 7);
         }
-        return sampled;
+
+        // ピンと張ったテンションを再現するスムージング（肌より内側に入った点だけ外へ押し戻す）
+        for (let iter = 0; iter < 5; iter++) {
+          for (let i = 1; i < pts.length - 1; i++) {
+            pts[i].x = pts[i - 1].x * 0.25 + pts[i].x * 0.5 + pts[i + 1].x * 0.25;
+            pts[i].y = pts[i - 1].y * 0.25 + pts[i].y * 0.5 + pts[i + 1].y * 0.25;
+            pts[i].z = pts[i - 1].z * 0.25 + pts[i].z * 0.5 + pts[i + 1].z * 0.25;
+
+            const d = useCoreOnly
+              ? evalTorsoOnlySDF(pts[i].x, pts[i].y, pts[i].z, false)
+              : evalFullBodySDF(pts[i].x, pts[i].y, pts[i].z, preset);
+            if (d < offset) {
+              if (useCoreOnly) {
+                projectToCoreTorso(pts[i], offset, 3);
+              } else {
+                evalSDFNormal(pts[i].x, pts[i].y, pts[i].z, preset, n);
+                pts[i].addScaledVector(n, (offset - d) * 1.05);
+              }
+            }
+          }
+        }
+        return pts;
       }
 
-      const leftNeckTail = projectCurvePoints([
-        new THREE.Vector3(-preset.bx * 0.92, preset.by + preset.slopeLen * 0.85, 0.25),
-        new THREE.Vector3(-0.185, 0.56, 0.22),
-        new THREE.Vector3(-0.145, 0.72, 0.07),
-        new THREE.Vector3(-0.095, 0.78, -0.14),
-        new THREE.Vector3(0.0, 0.76, -0.19)
-      ], 0.0115);
+      const lTopRest = new THREE.Vector3();
+      const rTopRest = new THREE.Vector3();
+      leftBikini.getVertexPos(leftBikini.topIdx, lTopRest);
+      rightBikini.getVertexPos(rightBikini.topIdx, rTopRest);
 
-      const rightNeckTail = projectCurvePoints([
-        new THREE.Vector3(preset.bx * 0.92, preset.by + preset.slopeLen * 0.85, 0.25),
-        new THREE.Vector3(0.185, 0.56, 0.22),
-        new THREE.Vector3(0.145, 0.72, 0.07),
-        new THREE.Vector3(0.095, 0.78, -0.14),
-        new THREE.Vector3(0.0, 0.76, -0.19)
-      ], 0.0115);
+      const leftNeckTail = buildTautStrapCurve([
+        lTopRest.clone().add(new THREE.Vector3(0, 0.015, 0.008)),
+        new THREE.Vector3(-0.185, 0.54, 0.22),
+        new THREE.Vector3(-0.145, 0.71, 0.06),
+        new THREE.Vector3(-0.095, 0.77, -0.14),
+        new THREE.Vector3(0.0, 0.75, -0.19)
+      ], 0.012, false);
 
-      // アンダーバスト背面パス（腕を除外した胴体 SDF へ厳密射影し、脇〜背中へピタッと巻く）
-      const bandY = preset.by - preset.sag - preset.radius * 0.76;
-      const backY = THREE.MathUtils.clamp(bandY + 0.06, -0.18, 0.06);
-      const backBandPts = [];
-      const backSteps = 22;
-      // 角度 PI (左脇) -> 3*PI/2 (背中中央) -> 2*PI (右脇)
+      const rightNeckTail = buildTautStrapCurve([
+        rTopRest.clone().add(new THREE.Vector3(0, 0.015, 0.008)),
+        new THREE.Vector3(0.185, 0.54, 0.22),
+        new THREE.Vector3(0.145, 0.71, 0.06),
+        new THREE.Vector3(0.095, 0.77, -0.14),
+        new THREE.Vector3(0.0, 0.75, -0.19)
+      ], 0.012, false);
+
+      // アンダーバスト背面パス（真横よりやや後ろから背中中央へ一筆書きで折り返しゼロ！）
+      const bandY = preset.by - preset.sag - preset.radius * 0.78;
+      const backY = THREE.MathUtils.clamp(bandY + 0.05, -0.18, 0.05);
+      const rawBack = [];
+      const backSteps = 18;
       for (let i = 0; i <= backSteps; i++) {
         const t = i / backSteps;
-        const ang = THREE.MathUtils.lerp(Math.PI * 0.90, Math.PI * 2.10, t);
-        const y = THREE.MathUtils.lerp(bandY + 0.02, backY, Math.sin(t * Math.PI));
-        const p = new THREE.Vector3(Math.cos(ang) * 0.42, y, Math.sin(ang) * 0.30);
-        projectToCoreTorso(p, 0.0115, 8);
-        backBandPts.push(p);
+        const ang = THREE.MathUtils.lerp(Math.PI * 1.08, Math.PI * 1.92, t);
+        const y = THREE.MathUtils.lerp(bandY + 0.01, backY, Math.sin(t * Math.PI));
+        rawBack.push(new THREE.Vector3(Math.cos(ang) * 0.42, y, Math.sin(ang) * 0.30));
       }
+      const backBandPts = buildTautStrapCurve(rawBack, 0.0115, true);
 
       // 背中の結び目＆垂れリボンも背中の曲面にピタッと沿わせる
-      const knotCenter = backBandPts[Math.floor(backSteps / 2)].clone();
+      const knotCenter = backBandPts[Math.floor(backBandPts.length / 2)].clone();
       const bowL = [
         knotCenter.clone(),
         projectToCoreTorso(new THREE.Vector3(-0.055, knotCenter.y - 0.045, -0.32), 0.012, 7),
