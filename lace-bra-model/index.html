@@ -2,2095 +2,901 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Semi-Real Game Character Model — Lace Bra &amp; Long Hair</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semi-Real 3D Character Model — White &amp; Pink Floral Lace Bra</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
+    :root {
+      --panel-bg: rgba(255, 255, 255, 0.84);
+      --panel-border: rgba(210, 195, 202, 0.55);
+      --text-main: #2d2629;
+      --text-sub: #74666c;
+      --accent: #e58ca8;
+      --accent-soft: #fdeef3;
+      --shadow: 0 10px 30px rgba(45, 32, 38, 0.10);
     }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #f6f7fa 60%, #e9ecf3 100%);
-      color: #262b36;
-      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
-      touch-action: none;
-      transition: background 0.45s ease, color 0.45s ease;
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+      background: radial-gradient(circle at 50% 40%, #ffffff 0%, #f5f5f7 68%, #e9e9ee 100%);
+      color: var(--text-main);
+      user-select: none;
     }
-
-    body.bg-gray {
-      background: radial-gradient(ellipse at 50% 42%, #e4e8f0 0%, #cdd3df 65%, #b6bfcf 100%);
-      color: #202530;
-    }
-
-    body.bg-dark {
-      background: radial-gradient(ellipse at 50% 38%, #2e2838 0%, #171420 60%, #0b0910 100%);
-      color: #f4effa;
-    }
-
     #canvas-wrap {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
     }
+    canvas { display: block; width: 100%; height: 100%; }
 
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-    }
-
-    canvas:active {
-      cursor: grabbing;
-    }
-
+    /* ローディングオーバーレイ */
     #loader {
       position: fixed;
       inset: 0;
-      z-index: 50;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      background: rgba(255, 255, 255, 0.96);
-      color: #2b303b;
-      transition: opacity 0.35s ease;
+      gap: 14px;
+      background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f7f4f6 100%);
+      z-index: 30;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
     }
-
-    #loader.done {
-      opacity: 0;
-      pointer-events: none;
-    }
-
+    #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
     .spinner {
-      width: 34px;
-      height: 34px;
+      width: 40px; height: 40px;
       border-radius: 50%;
-      border: 3px solid #f2dce5;
-      border-top-color: #e87da5;
-      animation: spin 0.75s linear infinite;
+      border: 3px solid rgba(229, 140, 168, 0.22);
+      border-top-color: var(--accent);
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loader-text { font-size: 13px; color: var(--text-sub); letter-spacing: 0.04em; }
+    .progress-bar {
+      width: 210px; height: 5px;
+      border-radius: 999px;
+      background: rgba(229, 140, 168, 0.18);
+      overflow: hidden;
+    }
+    #progress-fill {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, #f3b0c4, #e58ca8);
+      transition: width 0.2s ease;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .loader-txt {
-      font-size: 0.85rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-
-    .glass {
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.80);
+    /* ヘッダーバッジ */
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      background: var(--panel-bg);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(25, 32, 48, 0.09);
+      border: 1px solid var(--panel-border);
       border-radius: 14px;
-      box-shadow: 0 8px 28px rgba(25, 32, 48, 0.08);
-      color: #242934;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      max-width: 310px;
     }
-
-    body.bg-dark .glass {
-      background: rgba(20, 17, 29, 0.74);
-      border-color: rgba(255, 255, 255, 0.13);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
-      color: #f4effa;
-    }
-
-    .top-bar {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      pointer-events: none;
-      z-index: 20;
-      gap: 10px;
-    }
-
-    .info-card {
-      padding: 9px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .info-title {
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      color: #d66891;
-    }
-
-    body.bg-dark .info-title {
-      color: #ffa6c8;
-    }
-
-    .info-sub {
-      font-size: 0.71rem;
-      opacity: 0.76;
-      font-weight: 600;
-    }
-
-    .top-right {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      justify-content: flex-end;
-      pointer-events: auto;
-    }
-
-    .btn {
-      background: rgba(255, 255, 255, 0.82);
-      color: inherit;
-      border: 1px solid rgba(25, 32, 48, 0.12);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.75rem;
+    .hud-title {
+      font-size: 13px;
       font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    body.bg-dark .btn {
-      background: rgba(255, 255, 255, 0.10);
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-
-    .btn:hover {
-      border-color: #e478a1;
-      background: rgba(244, 152, 187, 0.18);
-    }
-
-    .btn.active {
-      background: linear-gradient(135deg, #e774a0, #f39bbd);
-      border-color: #f3a4c3;
-      color: #ffffff;
-      box-shadow: 0 3px 12px rgba(231, 116, 160, 0.35);
-    }
-
-    .dock {
-      position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(740px, calc(100% - 22px));
-      padding: 11px 14px;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      transition: transform 0.25s ease, opacity 0.25s ease;
-    }
-
-    .dock.hidden {
-      transform: translate(-50%, 140%);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
-
-    .label-mini {
-      font-size: 0.70rem;
-      font-weight: 700;
-      opacity: 0.74;
-      margin-right: 4px;
-    }
-
-    .swatch-list {
+      letter-spacing: 0.02em;
       display: flex;
       align-items: center;
       gap: 7px;
     }
+    .dot-badge {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: linear-gradient(135deg, #f6b9cc, #e2789a);
+      box-shadow: 0 0 8px rgba(229, 140, 168, 0.6);
+    }
+    .hud-sub {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
 
-    .swatch {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 2px solid rgba(30, 35, 50, 0.22);
+    /* コントロールパネル */
+    .panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 256px;
+      z-index: 10;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
       cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.15s ease;
+      border-bottom: 1px solid rgba(210, 195, 202, 0.32);
+    }
+    .panel-header span {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    #toggle-panel-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .panel-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel.collapsed .panel-body { display: none; }
+    .panel.collapsed .panel-header { border-bottom: none; }
+
+    .sec-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .pill-btn {
+      border: 1px solid rgba(195, 180, 188, 0.55);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .pill-btn:hover {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+    .pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #b5456c;
     }
 
-    body.bg-dark .swatch {
-      border-color: rgba(255, 255, 255, 0.35);
+    /* ブラカラー・デザインスウォッチ */
+    .swatch-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .swatch-btn {
+      border: 1px solid rgba(195, 180, 188, 0.55);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+    .swatch-btn:hover { border-color: var(--accent); background: #fff; }
+    .swatch-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #a93c62;
+    }
+    .swatch-dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
     }
 
-    .swatch:hover {
-      transform: scale(1.14);
+    .hint-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11px;
+      color: var(--text-sub);
+      box-shadow: var(--shadow);
+      white-space: nowrap;
     }
 
-    .swatch.active {
-      border-color: #e774a0;
-      transform: scale(1.20);
-      box-shadow: 0 0 0 2px rgba(231, 116, 160, 0.35);
+    body.bg-gray {
+      background: radial-gradient(circle at 50% 42%, #c9cbd1 0%, #9fa3ac 70%, #838892 100%);
     }
-
-    .hint {
-      font-size: 0.69rem;
-      opacity: 0.68;
-      text-align: center;
+    body.bg-dark {
+      background: radial-gradient(circle at 50% 42%, #2b2931 0%, #19181e 72%, #101014 100%);
     }
-
-    @media (max-width: 600px) {
-      .btn {
-        padding: 5px 9px;
-        font-size: 0.71rem;
-      }
+    body.bg-dark .hud-top,
+    body.bg-dark .panel,
+    body.bg-dark .hint-bar {
+      background: rgba(30, 28, 36, 0.78);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #f0ecf0;
+    }
+    body.bg-dark .panel-header span,
+    body.bg-dark .pill-btn,
+    body.bg-dark .swatch-btn {
+      color: #eee9ee;
+    }
+    body.bg-dark .hud-sub,
+    body.bg-dark .sec-label,
+    body.bg-dark .hint-bar,
+    body.bg-dark #toggle-panel-btn {
+      color: #b4abb4;
+    }
+    body.bg-dark .pill-btn,
+    body.bg-dark .swatch-btn {
+      background: rgba(50, 46, 58, 0.72);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    body.bg-dark .pill-btn.active,
+    body.bg-dark .swatch-btn.active {
+      background: rgba(229, 140, 168, 0.24);
+      border-color: #ef9cb6;
+      color: #ffd5e2;
     }
   </style>
+
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
       }
     }
   </script>
 </head>
 <body>
-  <div id="loader">
-    <div class="spinner"></div>
-    <div class="loader-txt">セミリアル 3D モデル・花柄レース・ロングヘアを生成中...</div>
-  </div>
-
   <div id="canvas-wrap"></div>
 
-  <div class="top-bar">
-    <div class="glass info-card">
-      <div class="info-title">SEMI-REAL 3D GAME MODEL · D CUP</div>
-      <div id="infoSub" class="info-sub">素体 + 着せ替え花柄レースブラ + ロングヘア分離構造</div>
-    </div>
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="loader-text">3Dキャラクターモデルを読み込み中...</div>
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+  </div>
 
-    <div class="top-right">
-      <button id="autoRotBtn" class="btn" type="button">自動回転</button>
-      <button id="hairToggleBtn" class="btn active" type="button">髪: ON</button>
-      <button id="clayBtn" class="btn" type="button">クレイ確認</button>
-      <button id="bgBtn" class="btn" type="button">背景: 白スタジオ</button>
-      <button id="toggleUiBtn" class="btn" type="button">UI 隠す</button>
+  <div class="hud-top">
+    <div class="hud-title">
+      <span class="dot-badge"></span>
+      <span>3D Character Base Model (D-Cup)</span>
+    </div>
+    <div class="hud-sub" id="model-stats">
+      Blender造形・パーツ分離済み GLB（素体 / レースブラ / 立体ヘア）
     </div>
   </div>
 
-  <div id="dock" class="glass dock">
-    <div class="row">
-      <div class="group">
-        <span class="label-mini">ブラデザイン</span>
-        <div id="braSwatches" class="swatch-list"></div>
-      </div>
-
-      <div class="group">
-        <button class="btn active" data-cam="ref" type="button">標準3/4</button>
-        <button class="btn" data-cam="front" type="button">正面</button>
-        <button class="btn" data-cam="closeup" type="button">胸元アップ</button>
-        <button class="btn" data-cam="side" type="button">側面</button>
-        <button class="btn" data-cam="back" type="button">背面</button>
-      </div>
+  <div class="panel" id="control-panel">
+    <div class="panel-header" id="panel-header">
+      <span>モデル設定・着せ替え</span>
+      <button id="toggle-panel-btn" type="button">▾</button>
     </div>
+    <div class="panel-body">
+      <div>
+        <div class="sec-label">カメラアングル</div>
+        <div class="btn-grid">
+          <button class="pill-btn active" data-cam="ref34">標準 3/4</button>
+          <button class="pill-btn" data-cam="front">正面</button>
+          <button class="pill-btn" data-cam="closeup">胸元</button>
+          <button class="pill-btn" data-cam="side">側面</button>
+          <button class="pill-btn" data-cam="back">背面</button>
+          <button class="pill-btn" id="btn-autorot">自動回転</button>
+        </div>
+      </div>
 
-    <div class="hint">
-      左ドラッグ: 360°自由回転・上下見下ろし/見上げ ｜ 右ドラッグ: 平行移動 ｜ ホイール: ズーム（素体・ブラ・髪は物理ゲーム実装用に完全分離設計）
+      <div>
+        <div class="sec-label">ブラデザイン（着せ替えテスト）</div>
+        <div class="swatch-list">
+          <button class="swatch-btn active" data-bra="pink">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #ffffff 35%, #f5c3d4 100%);"></span>
+            白×薄ピンク
+          </button>
+          <button class="swatch-btn" data-bra="white">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #ffffff 0%, #f1f2f7 100%);"></span>
+            ピュア白
+          </button>
+          <button class="swatch-btn" data-bra="black">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #3c3842 0%, #151419 100%);"></span>
+            シアー黒
+          </button>
+          <button class="swatch-btn" data-bra="blue">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #ffffff 30%, #a9d6f5 100%);"></span>
+            水色レース
+          </button>
+          <button class="swatch-btn" data-bra="lavender">
+            <span class="swatch-dot" style="background: linear-gradient(135deg, #ffffff 30%, #cbb4ef 100%);"></span>
+            ラベンダー
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">パーツ表示・検品</div>
+        <div class="btn-grid-2">
+          <button class="pill-btn active" id="btn-hair">ロングヘア ON</button>
+          <button class="pill-btn active" id="btn-bra">レースブラ ON</button>
+          <button class="pill-btn" id="btn-clay">クレイ確認</button>
+          <button class="pill-btn" id="btn-wire">ワイヤー枠</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">スタジオ背景</div>
+        <div class="btn-grid">
+          <button class="pill-btn active" data-bg="white">白スタジオ</button>
+          <button class="pill-btn" data-bg="gray">グレー</button>
+          <button class="pill-btn" data-bg="dark">ダーク</button>
+        </div>
+      </div>
     </div>
   </div>
+
+  <div class="hint-bar">ドラッグ：360°回転 ／ ホイール：ズーム ／ 右ドラッグ：平行移動</div>
 
   <script type="module">
-    import * as THREE from "three";
-    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    // =========================================================================
-    // 着せ替えブラ・デザインプリセット（将来のゲーム内デザイン変更を見据えた構造）
-    // =========================================================================
-    const BRA_THEMES = [
-      {
-        id: "white-pink",
-        name: "白×薄ピンク 花柄レース（標準）",
-        swatch: "linear-gradient(135deg, #ffffff 45%, #f7cddc 100%)",
-        cupBaseTop: "#fff9fb",
-        cupBaseBot: "#f6dce5",
-        laceColor: "#ffffff",
-        tulleTint: "rgba(255, 240, 246, 0.28)",
-        ribbonHex: 0xf4c4d6,
-        strapHex: 0xf5d4e0,
-        trimHex: 0xf9e7ee,
-        bandHex: 0xf5dbe4,
-        metalHex: 0xe6e8ee
-      },
-      {
-        id: "pure-white",
-        name: "ピュアホワイト 総レース",
-        swatch: "#ffffff",
-        cupBaseTop: "#ffffff",
-        cupBaseBot: "#f3f4f8",
-        laceColor: "#ffffff",
-        tulleTint: "rgba(255, 255, 255, 0.30)",
-        ribbonHex: 0xf4f6fa,
-        strapHex: 0xf7f8fb,
-        trimHex: 0xffffff,
-        bandHex: 0xf4f5f8,
-        metalHex: 0xe2e6ee
-      },
-      {
-        id: "sweet-black",
-        name: "シアーブラック 花柄レース",
-        swatch: "linear-gradient(135deg, #32323d 0%, #14141a 100%)",
-        cupBaseTop: "#24242d",
-        cupBaseBot: "#181820",
-        laceColor: "#1a1a22",
-        tulleTint: "rgba(24, 22, 30, 0.34)",
-        ribbonHex: 0x22222b,
-        strapHex: 0x1e1e26,
-        trimHex: 0x2a2a35,
-        bandHex: 0x1c1c24,
-        metalHex: 0xd8c394
-      },
-      {
-        id: "pastel-blue",
-        name: "パステルブルー×白 小花レース",
-        swatch: "linear-gradient(135deg, #ffffff 35%, #b9dcf7 100%)",
-        cupBaseTop: "#f7fbff",
-        cupBaseBot: "#cde4f8",
-        laceColor: "#ffffff",
-        tulleTint: "rgba(225, 242, 255, 0.28)",
-        ribbonHex: 0xbad9f5,
-        strapHex: 0xcbe3f8,
-        trimHex: 0xeaf4fd,
-        bandHex: 0xd0e6fa,
-        metalHex: 0xe6eaf0
-      },
-      {
-        id: "lavender",
-        name: "ラベンダー×白 フラワーレース",
-        swatch: "linear-gradient(135deg, #ffffff 35%, #d9c5f6 100%)",
-        cupBaseTop: "#fbf9ff",
-        cupBaseBot: "#e0d0f7",
-        laceColor: "#ffffff",
-        tulleTint: "rgba(238, 228, 255, 0.28)",
-        ribbonHex: 0xd3bdf2,
-        strapHex: 0xdfd0f5,
-        trimHex: 0xf2ebfc,
-        bandHex: 0xe2d4f7,
-        metalHex: 0xe8e5f2
-      }
-    ];
+    /**
+     * 3Dキャラクターモデルビューワー（Blender造形GLBロード＆ブラ着せ替え対応）
+     */
+    const container = document.getElementById('canvas-wrap');
+    const loaderEl = document.getElementById('loader');
+    const loaderText = document.getElementById('loader-text');
+    const progressFill = document.getElementById('progress-fill');
+    const statsEl = document.getElementById('model-stats');
 
-    // =========================================================================
-    // Three.js シーン・明るいホワイトスタジオ IBL・セミリアルライティング
-    // =========================================================================
-    const wrap = document.getElementById("canvas-wrap");
-    const scene = new THREE.Scene();
-
-    const camera = new THREE.PerspectiveCamera(
-      29,
-      window.innerWidth / window.innerHeight,
-      0.05,
-      30
-    );
-    camera.position.set(-0.62, 0.14, 2.38);
-
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: "high-performance"
-    });
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    // レンダラー初期化（Blender 5.3と同じAgXトーンマッピングを採用）
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.03;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    wrap.appendChild(renderer.domElement);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    renderer.shadowMap.enabled = false;
+    container.appendChild(renderer.domElement);
 
+    // シーン＆白スタジオ環境マップ
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.52;
+
+    // カメラ（ポートレート向けの望遠寄りレンズ：35mm換算約70mm相当）
+    const camera = new THREE.PerspectiveCamera(31, window.innerWidth / window.innerHeight, 0.03, 20);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.minDistance = 0.95;
-    controls.maxDistance = 4.2;
-    controls.maxPolarAngle = Math.PI * 0.85;
-    controls.minPolarAngle = Math.PI * 0.12;
-    controls.target.set(0, 0.13, 0.10);
-    controls.update();
+    controls.minDistance = 0.28;
+    controls.maxDistance = 1.45;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.6;
 
-    // クリーンなスタジオ環境マップ（IBL）
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
-    scene.environmentIntensity = 0.44;
-    roomEnv.dispose();
-    pmrem.dispose();
-
-    // ホワイトスタジオの柔らかく立体的なソフトボックス照明
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xe8d9df, 0.88);
+    // 柔らかい3点白スタジオ照明
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xf2e4e8, 0.62);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf6, 1.32);
-    keyLight.position.set(2.0, 2.8, 3.6);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
-    keyLight.shadow.camera.near = 0.5;
-    keyLight.shadow.camera.far = 10;
-    keyLight.shadow.camera.left = -1.4;
-    keyLight.shadow.camera.right = 1.4;
-    keyLight.shadow.camera.top = 1.4;
-    keyLight.shadow.camera.bottom = -1.4;
-    keyLight.shadow.bias = -0.0004;
-    keyLight.shadow.normalBias = 0.015;
+    const keyLight = new THREE.DirectionalLight(0xfff7f2, 1.55);
+    keyLight.position.set(1.2, 1.35, 1.85);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xffebe6, 0.56);
-    fillLight.position.set(-2.6, 0.8, 2.4);
+    const fillLight = new THREE.DirectionalLight(0xf2f5ff, 0.72);
+    fillLight.position.set(-1.5, 0.65, 1.25);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xf2f6ff, 0.92);
-    rimLight.position.set(-0.3, 2.2, -3.4);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    rimLight.position.set(-0.55, 1.15, -1.75);
     scene.add(rimLight);
 
-    const bounceLight = new THREE.PointLight(0xffe7e0, 0.34, 6);
-    bounceLight.position.set(0, -1.0, 1.5);
-    scene.add(bounceLight);
-
-    // キャラクターのルートグループ（素体・ブラ・髪を綺麗にレイヤー分離）
-    const charRoot = new THREE.Group();
-    scene.add(charRoot);
-    const bodyLayer = new THREE.Group();
-    const braLayer  = new THREE.Group();
-    const hairLayer = new THREE.Group();
-    charRoot.add(bodyLayer, braLayer, hairLayer);
-
-    // =========================================================================
-    // 1. プロシージャル高精細「花柄レース＆刺繍ブラ」テクスチャ生成エンジン
-    //    (Albedo + Alpha / Normal / Roughness を 1024x1024 でリアルタイム描画)
-    // =========================================================================
-    function createLaceBraTextures(theme) {
-      const W = 1024, H = 1024;
-
-      const colCanvas = document.createElement("canvas");
-      colCanvas.width = W; colCanvas.height = H;
-      const cCtx = colCanvas.getContext("2d");
-
-      const alpCanvas = document.createElement("canvas");
-      alpCanvas.width = W; alpCanvas.height = H;
-      const aCtx = alpCanvas.getContext("2d");
-
-      const hgtCanvas = document.createElement("canvas");
-      hgtCanvas.width = W; hgtCanvas.height = H;
-      const hCtx = hgtCanvas.getContext("2d");
-
-      // 背景クリア（上辺スカラップより外は完全透過）
-      cCtx.clearRect(0, 0, W, H);
-      aCtx.fillStyle = "#000000";
-      aCtx.fillRect(0, 0, W, H);
-      hCtx.fillStyle = "#404040";
-      hCtx.fillRect(0, 0, W, H);
-
-      // カップの上辺スカラップ曲線 yTop(x) と下カップ切替曲線 ySplit(x)
-      // Canvas座標: y=0 がカップ上端 (v=1), y=H がアンダーワイヤー下端 (v=0)
-      // u=0 が谷間側(内側), u=1 が脇側(外側)
-      const scallopCount = 15;
-      function getTopBaseY(nx) {
-        // 添付画像そっくりに優雅な緩いカーブ
-        return H * (0.095 + 0.03 * Math.sin(nx * Math.PI));
-      }
-      function getScallopY(nx) {
-        const phase = nx * scallopCount * Math.PI;
-        const arch = Math.abs(Math.sin(phase));
-        return getTopBaseY(nx) - arch * 28;
-      }
-      function getSplitY(nx) {
-        // 下カップのサテン布と上カップの透けレースの斜め切替ライン
-        return H * (0.50 + 0.07 * Math.cos(nx * Math.PI * 0.92));
-      }
-
-      // クリップパス：スカラップ上辺〜下辺ピコラインまで
-      function traceCupSilhouette(ctx) {
-        ctx.beginPath();
-        ctx.moveTo(0, H);
-        ctx.lineTo(0, getScallopY(0));
-        for (let x = 0; x <= W; x += 2) {
-          ctx.lineTo(x, getScallopY(x / W));
-        }
-        ctx.lineTo(W, H);
-        ctx.closePath();
-      }
-
-      // --- A. 上カップ：肌が透ける繊細なハニカムチュールメッシュ ---
-      cCtx.save(); aCtx.save(); hCtx.save();
-      traceCupSilhouette(cCtx); cCtx.clip();
-      traceCupSilhouette(aCtx); aCtx.clip();
-      traceCupSilhouette(hCtx); hCtx.clip();
-
-      // チュールベース色
-      cCtx.fillStyle = theme.tulleTint;
-      cCtx.fillRect(0, 0, W, H);
-      aCtx.fillStyle = "rgb(62, 62, 62)"; // 約24%不透明（肌がふんわり透ける！）
-      aCtx.fillRect(0, 0, W, H);
-
-      // 細かいチュール六角網目（メッシュ糸）
-      const cell = 11;
-      cCtx.strokeStyle = theme.laceColor;
-      cCtx.globalAlpha = 0.52;
-      cCtx.lineWidth = 1.15;
-      aCtx.strokeStyle = "rgb(148, 148, 148)";
-      aCtx.lineWidth = 1.15;
-      hCtx.strokeStyle = "rgb(130, 130, 130)";
-      hCtx.lineWidth = 1.15;
-
-      for (let row = 0; row < H / (cell * 0.86) + 2; row++) {
-        const cy = row * cell * 0.86;
-        if (cy > H * 0.62) break;
-        const xOff = (row % 2) * (cell * 0.5);
-        for (let col = -1; col < W / cell + 2; col++) {
-          const cx = col * cell + xOff;
-          for (const target of [cCtx, aCtx, hCtx]) {
-            target.beginPath();
-            for (let k = 0; k < 6; k++) {
-              const ang = (k * Math.PI) / 3 + Math.PI / 6;
-              const px = cx + Math.cos(ang) * (cell * 0.52);
-              const py = cy + Math.sin(ang) * (cell * 0.52);
-              if (k === 0) target.moveTo(px, py);
-              else target.lineTo(px, py);
-            }
-            target.closePath();
-            target.stroke();
-          }
-        }
-      }
-      cCtx.globalAlpha = 1.0;
-
-      // --- B. 下カップ：滑らかな淡ピンク×白サテン微細織り生地 ---
-      function traceLowerCup(ctx) {
-        ctx.beginPath();
-        ctx.moveTo(0, H);
-        ctx.lineTo(0, getSplitY(0));
-        for (let x = 0; x <= W; x += 4) ctx.lineTo(x, getSplitY(x / W));
-        ctx.lineTo(W, H);
-        ctx.closePath();
-      }
-
-      const lowerGrad = cCtx.createLinearGradient(0, H * 0.45, 0, H);
-      lowerGrad.addColorStop(0.0, theme.cupBaseTop);
-      lowerGrad.addColorStop(0.55, theme.cupBaseBot);
-      lowerGrad.addColorStop(1.0, theme.cupBaseTop);
-
-      traceLowerCup(cCtx);
-      cCtx.fillStyle = lowerGrad;
-      cCtx.fill();
-
-      traceLowerCup(aCtx);
-      aCtx.fillStyle = "#ffffff"; // 下カップは完全に不透明（100%）
-      aCtx.fill();
-
-      traceLowerCup(hCtx);
-      hCtx.fillStyle = "rgb(142, 142, 142)";
-      hCtx.fill();
-
-      // 下カップの微細な織り目＆ふっくら縦ダーツ切替ステッチ
-      cCtx.strokeStyle = "rgba(205, 175, 188, 0.22)";
-      cCtx.lineWidth = 1.0;
-      for (let y = Math.floor(H * 0.46); y < H; y += 5) {
-        cCtx.beginPath(); cCtx.moveTo(0, y); cCtx.lineTo(W, y); cCtx.stroke();
-      }
-
-      // 立体的なダーツ縫い目（カップの立体フォルムを強調）
-      const dartXs = [W * 0.34, W * 0.67];
-      for (const dx of dartXs) {
-        const y0 = getSplitY(dx / W);
-        // 凹みシャドウ＋ステッチ
-        cCtx.strokeStyle = "rgba(180, 145, 160, 0.32)";
-        cCtx.lineWidth = 3.2;
-        cCtx.beginPath();
-        cCtx.moveTo(dx, y0);
-        cCtx.quadraticCurveTo(dx + (dx < W * 0.5 ? 14 : -14), H * 0.76, dx + (dx < W * 0.5 ? 6 : -6), H);
-        cCtx.stroke();
-
-        hCtx.strokeStyle = "rgb(95, 95, 95)";
-        hCtx.lineWidth = 4.0;
-        hCtx.beginPath();
-        hCtx.moveTo(dx, y0);
-        hCtx.quadraticCurveTo(dx + (dx < W * 0.5 ? 14 : -14), H * 0.76, dx + (dx < W * 0.5 ? 6 : -6), H);
-        hCtx.stroke();
-      }
-
-      // 下カップ〜上カップの切替サテンパイピング
-      for (const [ctx, col, lw] of [
-        [cCtx, theme.laceColor, 6.5],
-        [aCtx, "#ffffff", 7.0],
-        [hCtx, "rgb(205, 205, 205)", 7.0]
-      ]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw;
-        ctx.beginPath();
-        for (let x = 0; x <= W; x += 4) {
-          const y = getSplitY(x / W);
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-
-      // --- C. 繊細な花柄レース＆立体刺繍（5枚花びらの小花・葉・蔓） ---
-      function drawEmbroideredFlower(cx, cy, radius, rot, opacity) {
-        const petals = 5;
-        for (let p = 0; p < petals; p++) {
-          const ang = rot + (p * Math.PI * 2) / petals;
-          const px = cx + Math.cos(ang) * radius * 0.58;
-          const py = cy + Math.sin(ang) * radius * 0.58;
-
-          // カラー・アルファ・高さの3チャンネルを同期描画してぷっくり立体刺繍に！
-          const drawPetal = (ctx, fill, stroke, lw) => {
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(ang);
-            ctx.beginPath();
-            ctx.ellipse(0, 0, radius * 0.48, radius * 0.29, 0, 0, Math.PI * 2);
-            if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
-            ctx.restore();
-          };
-
-          cCtx.save(); cCtx.globalAlpha = opacity;
-          drawPetal(cCtx, theme.laceColor, theme.laceColor, 2.2);
-          cCtx.restore();
-
-          const av = Math.round(opacity * 245);
-          drawPetal(aCtx, `rgb(${av},${av},${av})`, "#ffffff", 2.4);
-          drawPetal(hCtx, "rgb(225,225,225)", "rgb(250,250,250)", 2.8);
-        }
-
-        // 花芯のドットと細かい放射線
-        for (const [ctx, fill] of [
-          [cCtx, theme.cupBaseBot],
-          [aCtx, "#ffffff"],
-          [hCtx, "rgb(255,255,255)"]
-        ]) {
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius * 0.19, 0, Math.PI * 2);
-          ctx.fillStyle = fill;
-          ctx.fill();
-        }
-      }
-
-      function drawVineLeaf(x1, y1, x2, y2, size) {
-        const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5;
-        const ang = Math.atan2(y2 - y1, x2 - x1);
-        for (const [ctx, col, lw] of [
-          [cCtx, theme.laceColor, 2.6],
-          [aCtx, "rgb(230,230,230)", 2.8],
-          [hCtx, "rgb(218,218,218)", 3.2]
-        ]) {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = lw;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.quadraticCurveTo(mx - Math.sin(ang) * size * 0.4, my + Math.cos(ang) * size * 0.4, x2, y2);
-          ctx.stroke();
-
-          // 小さな葉っぱ
-          ctx.save();
-          ctx.translate(mx, my);
-          ctx.rotate(ang + 0.55);
-          ctx.beginPath();
-          ctx.ellipse(size * 0.3, 0, size * 0.36, size * 0.14, 0, 0, Math.PI * 2);
-          ctx.fillStyle = col;
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-
-      // 上カップの透けチュール上に優雅な花柄レースを配置（添付画像そのままの華やかさ！）
-      const upperFlowers = [
-        [0.09, 0.34, 34, 0.2], [0.18, 0.26, 26, 0.9], [0.28, 0.38, 42, 0.4],
-        [0.39, 0.26, 30, 1.1], [0.50, 0.37, 45, 0.1], [0.62, 0.25, 32, 0.7],
-        [0.73, 0.36, 42, 0.5], [0.84, 0.25, 30, 1.3], [0.92, 0.36, 34, 0.3],
-        [0.21, 0.46, 24, 0.6], [0.42, 0.45, 26, 1.0], [0.65, 0.44, 26, 0.2],
-        [0.83, 0.45, 25, 0.8]
-      ];
-      for (let i = 0; i < upperFlowers.length - 1; i++) {
-        const [x1, y1] = upperFlowers[i];
-        const [x2, y2] = upperFlowers[i + 1];
-        if (Math.hypot(x2 - x1, y2 - y1) < 0.26) {
-          drawVineLeaf(x1 * W, y1 * H, x2 * W, y2 * H, 28);
-        }
-      }
-      for (const [fx, fy, fr, rot] of upperFlowers) {
-        drawEmbroideredFlower(fx * W, fy * H, fr, rot, 0.92);
-      }
-
-      // 下カップにも繊細な同系色ホワイト花刺繍を散らす（添付画像のディテール！）
-      const lowerFlowers = [
-        [0.14, 0.72, 32, 0.3], [0.27, 0.66, 24, 1.1], [0.44, 0.78, 36, 0.6],
-        [0.57, 0.66, 28, 0.2], [0.74, 0.74, 38, 0.9], [0.87, 0.64, 26, 0.5]
-      ];
-      for (const [fx, fy, fr, rot] of lowerFlowers) {
-        drawEmbroideredFlower(fx * W, fy * H, fr, rot, 0.76);
-      }
-
-      // --- D. 上辺の豪華なスカラップ＆ピコレース縁取り ---
-      for (const [ctx, col, lw] of [
-        [cCtx, theme.laceColor, 5.5],
-        [aCtx, "#ffffff", 6.2],
-        [hCtx, "rgb(248, 248, 248)", 6.5]
-      ]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw;
-        ctx.beginPath();
-        for (let x = 0; x <= W; x += 2) {
-          const y = getScallopY(x / W) + 3;
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-
-        // スカラップ山ごとの装飾アイレット＆小花ドット
-        for (let s = 0; s < scallopCount; s++) {
-          const cx = ((s + 0.5) / scallopCount) * W;
-          const cy = getTopBaseY((s + 0.5) / scallopCount) - 8;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = col;
-          ctx.fill();
-        }
-      }
-
-      // 下辺（アンダーバスト）の可愛い細かな波型ピコレース
-      const picoCount = 46;
-      for (let p = 0; p < picoCount; p++) {
-        const cx = ((p + 0.5) / picoCount) * W;
-        for (const [ctx, col] of [
-          [cCtx, theme.laceColor],
-          [aCtx, "#ffffff"],
-          [hCtx, "rgb(240,240,240)"]
-        ]) {
-          ctx.beginPath();
-          ctx.arc(cx, H - 6, 7.5, 0, Math.PI * 2);
-          ctx.fillStyle = col;
-          ctx.fill();
-        }
-      }
-
-      cCtx.restore(); aCtx.restore(); hCtx.restore();
-
-      // 高さマップ (hgtCanvas) から Sobel Normal マップを算出
-      const hImg = hCtx.getImageData(0, 0, W, H).data;
-      const nCanvas = document.createElement("canvas");
-      nCanvas.width = W; nCanvas.height = H;
-      const nCtx = nCanvas.getContext("2d");
-      const nImg = nCtx.createImageData(W, H);
-      const nData = nImg.data;
-      const strength = 2.6;
-
-      for (let y = 0; y < H; y++) {
-        const ym = Math.max(0, y - 1), yp = Math.min(H - 1, y + 1);
-        for (let x = 0; x < W; x++) {
-          const xm = Math.max(0, x - 1), xp = Math.min(W - 1, x + 1);
-          const hL = hImg[(y * W + xm) * 4] / 255;
-          const hR = hImg[(y * W + xp) * 4] / 255;
-          const hU = hImg[(ym * W + x) * 4] / 255;
-          const hD = hImg[(yp * W + x) * 4] / 255;
-          let nx = (hL - hR) * strength;
-          let ny = (hD - hU) * strength;
-          let nz = 1.0;
-          const inv = 1 / Math.hypot(nx, ny, nz);
-          const o = (y * W + x) * 4;
-          nData[o]     = Math.round((nx * inv * 0.5 + 0.5) * 255);
-          nData[o + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
-          nData[o + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
-          nData[o + 3] = 255;
-        }
-      }
-      nCtx.putImageData(nImg, 0, 0);
-
-      const map = new THREE.CanvasTexture(colCanvas);
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 8;
-
-      const alphaMap = new THREE.CanvasTexture(alpCanvas);
-      alphaMap.anisotropy = 8;
-
-      const normalMap = new THREE.CanvasTexture(nCanvas);
-      normalMap.anisotropy = 8;
-
-      return { map, alphaMap, normalMap };
-    }
-
-    // =========================================================================
-    // 2. プロシージャル・ゲーム用ロングヘアカードテクスチャ（繊細な毛束＆毛先透過）
-    // =========================================================================
-    function createHairStrandTextures() {
-      const W = 256, H = 512;
-      const colC = document.createElement("canvas"); colC.width = W; colC.height = H;
-      const cCtx = colC.getContext("2d");
-      const alpC = document.createElement("canvas"); alpC.width = W; alpC.height = H;
-      const aCtx = alpC.getContext("2d");
-      const nrmC = document.createElement("canvas"); nrmC.width = W; nrmC.height = H;
-      const nCtx = nrmC.getContext("2d");
-
-      cCtx.fillStyle = "#36251d";
-      cCtx.fillRect(0, 0, W, H);
-      aCtx.fillStyle = "#000000";
-      aCtx.fillRect(0, 0, W, H);
-      nCtx.fillStyle = "rgb(128,128,255)";
-      nCtx.fillRect(0, 0, W, H);
-
-      // 何十本もの微細なダークブラウンの髪の繊維を描画（毛先に向かって細く分岐して消える！）
-      let seed = 4201;
-      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-
-      for (let s = 0; s < 110; s++) {
-        const u = 0.08 + rand() * 0.84;
-        const x0 = u * W;
-        const edgeDist = 1.0 - Math.abs(u - 0.5) * 2.0; // 中央が長く端が短い自然なテーパー
-        const endY = H * (0.58 + 0.41 * Math.pow(Math.max(0, edgeDist), 0.55) * (0.72 + 0.28 * rand()));
-        const sway = (rand() - 0.5) * 18;
-        const w = 1.4 + rand() * 3.4;
-
-        // 暖かみのあるダークブラウンの繊維トーン（根元やや深く、中間は艶のある栗茶）
-        const tone = 0.82 + rand() * 0.36;
-        const r = Math.min(255, Math.round(64 * tone));
-        const g = Math.min(255, Math.round(44 * tone));
-        const b = Math.min(255, Math.round(35 * tone));
-
-        const gradC = cCtx.createLinearGradient(0, 0, 0, endY);
-        gradC.addColorStop(0.0, `rgb(${Math.round(r*0.72)},${Math.round(g*0.72)},${Math.round(b*0.72)})`);
-        gradC.addColorStop(0.45, `rgb(${r},${g},${b})`);
-        gradC.addColorStop(1.0, `rgb(${Math.round(r*1.12)},${Math.round(g*1.08)},${Math.round(b*1.04)})`);
-        cCtx.strokeStyle = gradC;
-        cCtx.lineWidth = w;
-        cCtx.beginPath();
-        cCtx.moveTo(x0, 0);
-        cCtx.quadraticCurveTo(x0 + sway, endY * 0.55, x0 + sway * 0.5, endY);
-        cCtx.stroke();
-
-        const gradA = aCtx.createLinearGradient(0, 0, 0, endY);
-        gradA.addColorStop(0.0, "rgba(255,255,255,1)");
-        gradA.addColorStop(0.76, "rgba(255,255,255,0.96)");
-        gradA.addColorStop(0.94, "rgba(255,255,255,0.45)");
-        gradA.addColorStop(1.0, "rgba(255,255,255,0)");
-        aCtx.strokeStyle = gradA;
-        aCtx.lineWidth = w * 1.05;
-        aCtx.beginPath();
-        aCtx.moveTo(x0, 0);
-        aCtx.quadraticCurveTo(x0 + sway, endY * 0.55, x0 + sway * 0.5, endY);
-        aCtx.stroke();
-
-        // 繊維ごとの繊細な横方向法線変化（髪の艶ハイライトを自然に割る）
-        const nx = Math.round(128 + (rand() - 0.5) * 70);
-        nCtx.strokeStyle = `rgb(${nx}, 128, 240)`;
-        nCtx.lineWidth = w;
-        nCtx.beginPath();
-        nCtx.moveTo(x0, 0);
-        nCtx.quadraticCurveTo(x0 + sway, endY * 0.55, x0 + sway * 0.5, endY);
-        nCtx.stroke();
-      }
-
-      const map = new THREE.CanvasTexture(colC);
-      map.colorSpace = THREE.SRGBColorSpace;
-      const alphaMap = new THREE.CanvasTexture(alpC);
-      const normalMap = new THREE.CanvasTexture(nrmC);
-      return { map, alphaMap, normalMap };
-    }
-
-    // =========================================================================
-    // 3. セミリアル 20歳日本人女性・Dカップ素体の高解像度 SDF + Surface Nets スカルプト
-    //    （顎先〜鎖骨〜華奢なAポーズ腕〜ブラ着用美乳Dカップ〜くびれ〜おへそ）
-    // =========================================================================
-    function smin(a, b, k) {
-      const h = Math.max(k - Math.abs(a - b), 0.0) / k;
-      return Math.min(a, b) - h * h * k * 0.25;
-    }
-    function smax(a, b, k) {
-      return -smin(-a, -b, k);
-    }
-    function sdEllipsoid(px, py, pz, cx, cy, cz, rx, ry, rz) {
-      const dx = px - cx, dy = py - cy, dz = pz - cz;
-      const k0 = Math.hypot(dx / rx, dy / ry, dz / rz);
-      if (k0 < 1e-6) return -Math.min(rx, ry, rz);
-      const k1 = Math.hypot(dx / (rx * rx), dy / (ry * ry), dz / (rz * rz));
-      return (k0 * (k0 - 1.0)) / k1;
-    }
-    function sdCapsuleTaper(px, py, pz, ax, ay, az, bx, by, bz, ra, rb) {
-      const pax = px - ax, pay = py - ay, paz = pz - az;
-      const bax = bx - ax, bay = by - ay, baz = bz - az;
-      const baDot = bax * bax + bay * bay + baz * baz;
-      const t = THREE.MathUtils.clamp((pax * bax + pay * bay + paz * baz) / baDot, 0.0, 1.0);
-      return Math.hypot(pax - bax * t, pay - bay * t, paz - baz * t) - (ra + (rb - ra) * t);
-    }
-
-    // D カップ（ブラ着用時のふっくら寄せ上げ美乳）の基準パラメータ
-    const BUST = {
-      bx: 0.192,
-      by: 0.178,
-      bz: 0.278,
-      radius: 0.228,
-      projScale: 1.06,
-      sag: 0.032,     // ブラに優しく支えられた若々しいハリのある位置！
-      slopeLen: 0.225
+    // モデル管理用参照
+    const parts = {
+      body: null,
+      hair: null,
+      braGroup: [],
+      cups: [],
+      band: null,
+      ribbon: null,
+      straps: null,
+      gore: null,
+      wire: null,
+      clasp: null,
+      rings: null,
     };
 
-    /** バストを除いた華奢で美しい 20 歳女性の上半身トルソー＋Aポーズ腕の SDF */
-    function evalTorsoSDF(x, y, z, includeArms = true) {
-      const ax = Math.abs(x);
-
-      // 1. 顎下〜優雅な細い首（顔は映さないが、顎先の自然な下ラインまで造形してマネキン感ゼロ！）
-      const dNeck = sdCapsuleTaper(x, y, z, 0, 0.56, -0.020, 0, 0.96, -0.042, 0.140, 0.118);
-      const dChin = sdEllipsoid(x, y, z, 0, 0.99, 0.085, 0.135, 0.135, 0.155);
-      const dJaw  = sdEllipsoid(x, y, z, 0, 1.08, -0.020, 0.195, 0.18, 0.205);
-      let dUpper = smin(dNeck, smin(dChin, dJaw, 0.08), 0.075);
-
-      // 2. 僧帽筋〜華奢ななで肩スロープ
-      const dTrap = sdCapsuleTaper(ax, y, z, 0.085, 0.655, -0.042, 0.435, 0.465, -0.028, 0.105, 0.128);
-
-      // 3. 胸郭〜キュッと引き締まったくびれウエスト〜骨盤上部
-      const dUpperChest = sdEllipsoid(x, y, z, 0, 0.34, 0.004, 0.382, 0.295, 0.232);
-      const dMidRibs    = sdEllipsoid(x, y, z, 0, 0.06, 0.008, 0.328, 0.295, 0.218);
-      const dWaist      = sdEllipsoid(x, y, z, 0, -0.34, -0.015, 0.278, 0.335, 0.198);
-      const dBelly      = sdEllipsoid(x, y, z, 0, -0.66, 0.025, 0.345, 0.295, 0.214);
-      const dPelvis     = sdEllipsoid(x, y, z, 0, -0.88, -0.022, 0.430, 0.355, 0.254);
-      const dHipBack    = sdEllipsoid(ax, y, z, 0.18, -0.92, -0.102, 0.238, 0.295, 0.205);
-
-      let dTorso = smin(dUpperChest, dMidRibs, 0.15);
-      dTorso = smin(dTorso, dWaist, 0.175);
-      dTorso = smin(dTorso, dBelly, 0.145);
-      dTorso = smin(dTorso, dPelvis, 0.175);
-      dTorso = smin(dTorso, dHipBack, 0.135);
-      dTorso = smin(dTorso, dUpper, 0.125);
-      dTorso = smin(dTorso, dTrap, 0.138);
-
-      // 4. 添付画像そっくりの華奢な A ポーズ腕（体側から約20°外へ優雅に開く！）
-      if (includeArms) {
-        const dDeltoid  = sdEllipsoid(ax, y, z, 0.455, 0.438, -0.022, 0.142, 0.140, 0.132);
-        const dUpperArm = sdCapsuleTaper(ax, y, z, 0.485, 0.415, -0.024, 0.655, -0.14, -0.042, 0.118, 0.095);
-        const dLowerArm = sdCapsuleTaper(ax, y, z, 0.655, -0.14, -0.042, 0.845, -0.78, -0.020, 0.095, 0.080);
-        let dArm = smin(dDeltoid, dUpperArm, 0.10);
-        dArm = smin(dArm, dLowerArm, 0.14);
-        const armBlend = y > 0.25 ? 0.108 : 0.030;
-        dTorso = smin(dTorso, dArm, armBlend);
-      }
-
-      // 5. セミリアル美肌の繊細な解剖学的ディテール
-      // 華奢で美しい鎖骨とくぼみ
-      const dClav = sdCapsuleTaper(ax, y, z, 0.078, 0.535, 0.138, 0.375, 0.542, 0.062, 0.021, 0.017);
-      dTorso = smin(dTorso, dClav, 0.052);
-      const dSupraClav = sdCapsuleTaper(ax, y, z, 0.115, 0.598, 0.124, 0.330, 0.592, 0.068, 0.028, 0.022);
-      dTorso = smax(dTorso, -dSupraClav, 0.048);
-
-      // 首の胸鎖乳突筋のわずかなVライン
-      const dScm = sdCapsuleTaper(ax, y, z, 0.032, 0.56, 0.125, 0.112, 0.80, 0.035, 0.022, 0.018);
-      dTorso = smin(dTorso, dScm, 0.045);
-
-      // 背骨の柔らかな縦ライン＆肩甲骨
-      const dSpine = sdCapsuleTaper(x, y, z, 0, 0.52, -0.210, 0, -0.82, -0.220, 0.032, 0.038);
-      dTorso = smax(dTorso, -dSpine, 0.042);
-      const dScapula = sdEllipsoid(ax, y, z, 0.195, 0.295, -0.162, 0.108, 0.16, 0.065);
-      dTorso = smin(dTorso, dScapula, 0.062);
-
-      // 可愛く繊細な縦長おへそ
-      const dNavel = sdEllipsoid(x, y, z, 0, -0.575, 0.236, 0.021, 0.033, 0.028);
-      dTorso = smax(dTorso, -dNavel, 0.019);
-
-      return dTorso;
-    }
-
-    /** ブラで支えられて中央にふっくら寄せ上げられた美しい D カップの SDF */
-    function evalSingleBustSDF(x, y, z, side) {
-      const r = BUST.radius;
-      const cx = side * BUST.bx;
-      const cy = BUST.by - BUST.sag;
-      const cz = BUST.bz;
-
-      // ふっくら丸くハリのあるDカップボリューム
-      const dMain = sdEllipsoid(x, y, z, cx, cy, cz, r * 1.00, r * 0.96, r * BUST.projScale);
-      // 鎖骨下・デコルテからふっくら滑らかに繋がる上乳スロープ
-      const dSlope = sdCapsuleTaper(
-        x, y, z,
-        cx, cy + r * 0.10, cz - r * 0.04,
-        side * (BUST.bx * 0.88), BUST.by + BUST.slopeLen, 0.138,
-        r * 0.86, r * 0.34
-      );
-      return smin(dMain, dSlope, r * 0.44);
-    }
-
-    function evalFullBodySDF(x, y, z) {
-      const dTorso = evalTorsoSDF(x, y, z, true);
-      const dL = evalSingleBustSDF(x, y, z, -1);
-      const dR = evalSingleBustSDF(x, y, z,  1);
-      // 寄せ上げられたDカップの美しいY字谷間
-      const dBusts = smin(dL, dR, 0.014);
-
-      const underY = BUST.by - BUST.sag - BUST.radius * 0.56;
-      const topFactor = THREE.MathUtils.clamp((y - underY) / (BUST.radius * 1.2), 0.0, 1.0);
-      const kBlend = THREE.MathUtils.lerp(0.020, 0.108, topFactor * topFactor);
-
-      let d = smin(dTorso, dBusts, kBlend);
-      // 上端（顎の少し上・顔は映らない位置）と下端（腰・ショーツ上縁下）を滑らかにカット
-      d = smax(d, y - 0.96, 0.025);
-      d = smax(d, -(y + 0.84), 0.028);
-      return d;
-    }
-
-    function evalSDFNormal(x, y, z, out) {
-      const e = 0.0022;
-      const gx = evalFullBodySDF(x + e, y, z) - evalFullBodySDF(x - e, y, z);
-      const gy = evalFullBodySDF(x, y + e, z) - evalFullBodySDF(x, y - e, z);
-      const gz = evalFullBodySDF(x, y, z + e) - evalFullBodySDF(x, y, z - e);
-      return out.set(gx, gy, gz).normalize();
-    }
-
-    function projectToSurface(p, offset, steps = 7) {
-      const n = new THREE.Vector3();
-      for (let i = 0; i < steps; i++) {
-        const d = evalFullBodySDF(p.x, p.y, p.z) - offset;
-        if (Math.abs(d) < 0.00035) break;
-        evalSDFNormal(p.x, p.y, p.z, n);
-        p.addScaledVector(n, -d * 0.88);
-      }
-      return p;
-    }
-
-    function projectToCoreTorso(p, offset, steps = 7) {
-      const e = 0.0022;
-      const n = new THREE.Vector3();
-      for (let i = 0; i < steps; i++) {
-        const d = evalTorsoSDF(p.x, p.y, p.z, false) - offset;
-        if (Math.abs(d) < 0.00035) break;
-        const gx = evalTorsoSDF(p.x + e, p.y, p.z, false) - evalTorsoSDF(p.x - e, p.y, p.z, false);
-        const gy = evalTorsoSDF(p.x, p.y + e, p.z, false) - evalTorsoSDF(p.x, p.y - e, p.z, false);
-        const gz = evalTorsoSDF(p.x, p.y, p.z + e, false) - evalTorsoSDF(p.x, p.y, p.z - e, false);
-        n.set(gx, gy, gz).normalize();
-        p.addScaledVector(n, -d * 0.88);
-      }
-      return p;
-    }
-
-    // Surface Nets + Taubin スムージング + セミリアル美肌 SSS-AO 頂点カラー焼込
-    function buildSemiRealBodyMesh() {
-      const nx = 96, ny = 108, nz = 56;
-      const xMin = -0.94, xMax = 0.94;
-      const yMin = -0.90, yMax = 1.02;
-      const zMin = -0.36, zMax = 0.58;
-
-      const dx = (xMax - xMin) / (nx - 1);
-      const dy = (yMax - yMin) / (ny - 1);
-      const dz = (zMax - zMin) / (nz - 1);
-      const sliceStride = nx * ny;
-      const field = new Float32Array(nx * ny * nz);
-
-      for (let iz = 0; iz < nz; iz++) {
-        const z = zMin + iz * dz;
-        const zOff = iz * sliceStride;
-        for (let iy = 0; iy < ny; iy++) {
-          const y = yMin + iy * dy;
-          const yOff = zOff + iy * nx;
-          for (let ix = 0; ix < nx; ix++) {
-            field[yOff + ix] = evalFullBodySDF(xMin + ix * dx, y, z);
-          }
-        }
-      }
-
-      const cellVert = new Int32Array((nx - 1) * (ny - 1) * (nz - 1));
-      cellVert.fill(-1);
-      const verts = [];
-      const CUBE_EDGES = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
-      const CORNER_OFF = [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
-      const cSY = nx - 1, cSZ = (nx - 1) * (ny - 1);
-      const vals = new Float32Array(8);
-
-      for (let iz = 0; iz < nz - 1; iz++) {
-        const z0 = zMin + iz * dz;
-        for (let iy = 0; iy < ny - 1; iy++) {
-          const y0 = yMin + iy * dy;
-          for (let ix = 0; ix < nx - 1; ix++) {
-            const base = iz * sliceStride + iy * nx + ix;
-            vals[0] = field[base]; vals[1] = field[base + 1];
-            vals[2] = field[base + nx]; vals[3] = field[base + nx + 1];
-            vals[4] = field[base + sliceStride]; vals[5] = field[base + sliceStride + 1];
-            vals[6] = field[base + sliceStride + nx]; vals[7] = field[base + sliceStride + nx + 1];
-            let neg = 0;
-            for (let c = 0; c < 8; c++) if (vals[c] < 0) neg++;
-            if (neg === 0 || neg === 8) continue;
-
-            let sx = 0, sy = 0, sz = 0, ec = 0;
-            for (let e = 0; e < 12; e++) {
-              const a = CUBE_EDGES[e][0], b = CUBE_EDGES[e][1];
-              const va = vals[a], vb = vals[b];
-              if ((va < 0) !== (vb < 0)) {
-                const t = va / (va - vb);
-                const oa = CORNER_OFF[a], ob = CORNER_OFF[b];
-                sx += oa[0] + (ob[0] - oa[0]) * t;
-                sy += oa[1] + (ob[1] - oa[1]) * t;
-                sz += oa[2] + (ob[2] - oa[2]) * t;
-                ec++;
-              }
-            }
-            const inv = 1 / ec;
-            cellVert[iz * cSZ + iy * cSY + ix] = verts.length / 3;
-            verts.push(xMin + (ix + sx * inv) * dx, y0 + (sy * inv) * dy, z0 + (sz * inv) * dz);
-          }
-        }
-      }
-
-      const indices = [];
-      const getCV = (cx, cy, cz) => cellVert[cz * cSZ + cy * cSY + cx];
-      for (let iz = 1; iz < nz - 1; iz++) {
-        for (let iy = 1; iy < ny - 1; iy++) {
-          for (let ix = 1; ix < nx - 1; ix++) {
-            const v0 = field[iz * sliceStride + iy * nx + ix];
-            if (ix < nx - 2) {
-              const vx = field[iz * sliceStride + iy * nx + ix + 1];
-              if ((v0 < 0) !== (vx < 0)) {
-                const c00 = getCV(ix, iy-1, iz-1), c10 = getCV(ix, iy, iz-1), c11 = getCV(ix, iy, iz), c01 = getCV(ix, iy-1, iz);
-                if (c00>=0 && c10>=0 && c11>=0 && c01>=0) {
-                  if (v0 < 0) indices.push(c00, c10, c11, c00, c11, c01);
-                  else        indices.push(c00, c11, c10, c00, c01, c11);
-                }
-              }
-            }
-            if (iy < ny - 2) {
-              const vy = field[iz * sliceStride + (iy + 1) * nx + ix];
-              if ((v0 < 0) !== (vy < 0)) {
-                const c00 = getCV(ix-1, iy, iz-1), c01 = getCV(ix-1, iy, iz), c11 = getCV(ix, iy, iz), c10 = getCV(ix, iy, iz-1);
-                if (c00>=0 && c01>=0 && c11>=0 && c10>=0) {
-                  if (v0 < 0) indices.push(c00, c01, c11, c00, c11, c10);
-                  else        indices.push(c00, c11, c01, c00, c10, c11);
-                }
-              }
-            }
-            if (iz < nz - 2) {
-              const vz = field[(iz + 1) * sliceStride + iy * nx + ix];
-              if ((v0 < 0) !== (vz < 0)) {
-                const c00 = getCV(ix-1, iy-1, iz), c10 = getCV(ix, iy-1, iz), c11 = getCV(ix, iy, iz), c01 = getCV(ix-1, iy, iz);
-                if (c00>=0 && c10>=0 && c11>=0 && c01>=0) {
-                  if (v0 < 0) indices.push(c00, c10, c11, c00, c11, c01);
-                  else        indices.push(c00, c11, c10, c00, c01, c11);
-                }
-              }
-            }
-          }
-        }
-      }
-
-      // Taubin スムージング 7回（滑らかなゲーム3D素体クオリティ！）
-      const vCount = verts.length / 3;
-      const pos = new Float32Array(verts);
-      const sumBuf = new Float32Array(verts.length);
-      const degBuf = new Uint16Array(vCount);
-      function taubinPass(lambda) {
-        sumBuf.fill(0); degBuf.fill(0);
-        for (let i = 0; i < indices.length; i += 3) {
-          const a = indices[i], b = indices[i+1], c = indices[i+2];
-          const a3 = a*3, b3 = b*3, c3 = c*3;
-          sumBuf[a3]+=pos[b3]; sumBuf[a3+1]+=pos[b3+1]; sumBuf[a3+2]+=pos[b3+2]; degBuf[a]++;
-          sumBuf[b3]+=pos[a3]; sumBuf[b3+1]+=pos[a3+1]; sumBuf[b3+2]+=pos[a3+2]; degBuf[b]++;
-          sumBuf[b3]+=pos[c3]; sumBuf[b3+1]+=pos[c3+1]; sumBuf[b3+2]+=pos[c3+2]; degBuf[b]++;
-          sumBuf[c3]+=pos[b3]; sumBuf[c3+1]+=pos[b3+1]; sumBuf[c3+2]+=pos[b3+2]; degBuf[c]++;
-          sumBuf[c3]+=pos[a3]; sumBuf[c3+1]+=pos[a3+1]; sumBuf[c3+2]+=pos[a3+2]; degBuf[c]++;
-          sumBuf[a3]+=pos[c3]; sumBuf[a3+1]+=pos[c3+1]; sumBuf[a3+2]+=pos[c3+2]; degBuf[a]++;
-        }
-        for (let i = 0; i < vCount; i++) {
-          const deg = degBuf[i];
-          if (!deg) continue;
-          const i3 = i * 3, inv = 1 / deg;
-          pos[i3]   += lambda * (sumBuf[i3]   * inv - pos[i3]);
-          pos[i3+1] += lambda * (sumBuf[i3+1] * inv - pos[i3+1]);
-          pos[i3+2] += lambda * (sumBuf[i3+2] * inv - pos[i3+2]);
-        }
-      }
-      for (let it = 0; it < 7; it++) { taubinPass(0.50); taubinPass(-0.53); }
-
-      // セミリアルゲーム美肌の頂点カラー（透明感のある明るいピーチ＋谷間・鎖骨・脇の柔らかな血色AO）
-      const colors = new Float32Array(vCount * 3);
-      const nVec = new THREE.Vector3();
-      const tmpV = new THREE.Vector3();
-      for (let i = 0; i < vCount; i++) {
-        const i3 = i * 3;
-        tmpV.set(pos[i3], pos[i3+1], pos[i3+2]);
-        const d0 = evalFullBodySDF(tmpV.x, tmpV.y, tmpV.z);
-        evalSDFNormal(tmpV.x, tmpV.y, tmpV.z, nVec);
-        tmpV.addScaledVector(nVec, -d0 * 0.50);
-        pos[i3] = tmpV.x; pos[i3+1] = tmpV.y; pos[i3+2] = tmpV.z;
-
-        const s1 = 0.030, s2 = 0.072, s3 = 0.140;
-        const d1 = evalFullBodySDF(tmpV.x+nVec.x*s1, tmpV.y+nVec.y*s1, tmpV.z+nVec.z*s1);
-        const d2 = evalFullBodySDF(tmpV.x+nVec.x*s2, tmpV.y+nVec.y*s2, tmpV.z+nVec.z*s2);
-        const d3 = evalFullBodySDF(tmpV.x+nVec.x*s3, tmpV.y+nVec.y*s3, tmpV.z+nVec.z*s3);
-        const occ = THREE.MathUtils.clamp(
-          Math.max(0, s1 - d1) * 4.8 + Math.max(0, s2 - d2) * 2.2 + Math.max(0, s3 - d3) * 0.9,
-          0, 1
-        );
-
-        // 添付画像に忠実な、澄んだセミリアル日本美肌（白桃トーン → ほんのり桃色の影）
-        const baseR = 0.985, baseG = 0.855, baseB = 0.790;
-        const shadR = 0.835, shadG = 0.585, shadB = 0.525;
-
-        // 肩先・胸の上部にほのかな血色チーク感
-        const blush = Math.exp(-Math.pow((tmpV.y - 0.34) / 0.22, 2)) * 0.025;
-        colors[i3]   = THREE.MathUtils.lerp(baseR, shadR, occ * 0.68) + blush;
-        colors[i3+1] = THREE.MathUtils.lerp(baseG, shadG, occ * 0.72) - blush * 0.2;
-        colors[i3+2] = THREE.MathUtils.lerp(baseB, shadB, occ * 0.75) - blush * 0.2;
-      }
-
-      const geom = new THREE.BufferGeometry();
-      geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-      geom.setIndex(indices);
-      geom.computeVertexNormals();
-      return geom;
-    }
-
-    // 滑らかなセミリアル 3D ゲーム肌マテリアル
-    const skinMaterial = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      roughness: 0.43,
-      metalness: 0.0,
-      clearcoat: 0.14,
-      clearcoatRoughness: 0.48,
-      sheen: 0.45,
-      sheenRoughness: 0.62,
-      sheenColor: new THREE.Color(0xffe6dc)
-    });
-
-    // 上品なSSS暖色ラップ光沢（アニメのフラット塗りではなく滑らかな3Dゲーム質感）
-    skinMaterial.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <dithering_fragment>",
-        `
-        vec3 sssN = normalize(normal);
-        vec3 sssV = normalize(vViewPosition);
-        float sssF = pow(1.0 - max(dot(sssN, sssV), 0.0), 2.5);
-        gl_FragColor.rgb += vec3(0.14, 0.055, 0.045) * sssF * 0.48;
-        #include <dithering_fragment>
-        `
-      );
-    };
-
+    const originalMaterials = new Map();
     const clayMaterial = new THREE.MeshStandardMaterial({
-      color: 0xdcd6d3,
-      roughness: 0.58,
-      metalness: 0.04
-    });
-
-    const bodyGeom = buildSemiRealBodyMesh();
-    const bodyMesh = new THREE.Mesh(bodyGeom, skinMaterial);
-    bodyMesh.castShadow = true;
-    bodyMesh.receiveShadow = true;
-    bodyMesh.renderOrder = 0;
-    bodyLayer.add(bodyMesh);
-
-    // =========================================================================
-    // 4. 着せ替え可能な 3D 花柄レース＆刺繍ブラの構築（完全分離モジュール）
-    // =========================================================================
-    let currentTheme = BRA_THEMES[0];
-    let braTextures = createLaceBraTextures(currentTheme);
-
-    const braCupMaterial = new THREE.MeshPhysicalMaterial({
-      map: braTextures.map,
-      alphaMap: braTextures.alphaMap,
-      normalMap: braTextures.normalMap,
-      normalScale: new THREE.Vector2(0.85, 0.85),
-      transparent: true,
-      depthWrite: false,
-      roughness: 0.56,
-      metalness: 0.0,
-      sheen: 0.68,
-      sheenRoughness: 0.48,
-      sheenColor: new THREE.Color(0xffffff),
-      side: THREE.DoubleSide
-    });
-
-    const ribbonMaterial = new THREE.MeshPhysicalMaterial({
-      color: currentTheme.ribbonHex,
-      roughness: 0.30,
-      metalness: 0.04,
-      clearcoat: 0.28,
-      clearcoatRoughness: 0.32,
-      sheen: 0.75,
-      sheenColor: new THREE.Color(0xffffff)
-    });
-
-    const strapMaterial = new THREE.MeshPhysicalMaterial({
-      color: currentTheme.strapHex,
-      roughness: 0.36,
-      metalness: 0.02,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.40,
-      sheen: 0.65,
-      sheenColor: new THREE.Color(0xffffff),
-      side: THREE.DoubleSide
-    });
-
-    const bandMaterial = new THREE.MeshPhysicalMaterial({
-      color: currentTheme.bandHex,
-      normalMap: braTextures.normalMap,
-      normalScale: new THREE.Vector2(0.45, 0.45),
+      color: 0xe6e3e6,
       roughness: 0.52,
-      metalness: 0.0,
-      sheen: 0.55,
-      sheenColor: new THREE.Color(0xffffff),
-      side: THREE.DoubleSide
+      metalness: 0.04,
+      side: THREE.DoubleSide,
     });
 
-    const metalMaterial = new THREE.MeshStandardMaterial({
-      color: currentTheme.metalHex,
-      roughness: 0.22,
-      metalness: 0.88
-    });
+    // 元レーステクスチャの保持（カラーテーマ切替でオフスクリーン再着色に使用）
+    let origCupColorImg = null;
+    let origBandColorImg = null;
+    const themeTextureCache = new Map();
 
-    /** 3/4 プランジ・レースブラカップを SDF 表面へ厳密フィット造形 */
-    function createLaceBraCup(side) {
-      const segU = 44, segV = 40;
-      const geom = new THREE.BufferGeometry();
-      const pos = [];
-      const uvs = [];
-      const idx = [];
-
-      const r = BUST.radius;
-      const cx = side * BUST.bx;
-      const cy = BUST.by - BUST.sag;
-      const cz = BUST.bz;
-      const p = new THREE.Vector3();
-      const dir = new THREE.Vector3();
-
-      let topAnchor = new THREE.Vector3();
-      let innerBotAnchor = new THREE.Vector3();
-      let outerBotAnchor = new THREE.Vector3();
-      let outerTopAnchor = new THREE.Vector3();
-      const wireCurvePts = [];
-
-      for (let iv = 0; iv <= segV; iv++) {
-        const v = iv / segV; // 0: アンダーワイヤー下辺 -> 1: レーススカラップ上辺
-        for (let iu = 0; iu <= segU; iu++) {
-          const u = iu / segU; // 0: 中央谷間側(内側) -> 1: 脇側(外側)
-
-          // 本物の 3/4 ワイヤーブラのプランジ輪郭：
-          // 中央(u=0)は低めに谷間を開け、外側(u=1)へ向かってストラップ付け根まで優雅に高くカーブ！
-          const azMin = -0.88; // 内側（谷間中央へ近づく）
-          const azMax = 1.24;  // 外側（脇下を美しく包む）
-          // 上辺へ向かうほどわずかに内側・外側の幅を自然なカップカーブに整える
-          const azInner = THREE.MathUtils.lerp(azMin, -0.72, Math.pow(v, 0.85));
-          const azOuter = THREE.MathUtils.lerp(azMax, 1.06, Math.pow(v, 0.7));
-          const az = side * THREE.MathUtils.lerp(azInner, azOuter, u);
-
-          // 下辺：バストの下縁にピタッと沿うU字ワイヤーライン
-          const elBot = -1.04 - 0.10 * Math.sin(u * Math.PI);
-          // 上辺：内側(u=0)が低めのV字プランジ、外側(u=1)がストラップ付け根に向けて上がる！
-          const elTop = THREE.MathUtils.lerp(-0.18, 0.78, Math.pow(u, 0.74)) + 0.14 * Math.sin(u * Math.PI);
-          const el = THREE.MathUtils.lerp(elBot, elTop, v);
-
-          dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-          p.set(
-            cx + dir.x * r * 1.15,
-            cy + dir.y * r * 1.12,
-            cz + dir.z * r * BUST.projScale * 1.15
-          );
-
-          // 下カップはわずかにふっくら厚み (+0.0085)、上カップのレースは肌にピタッと寄り添う (+0.0055)
-          const clothOff = THREE.MathUtils.lerp(0.0082, 0.0052, THREE.MathUtils.smoothstep(v, 0.45, 0.65));
-          projectToSurface(p, clothOff, 8);
-
-          // 谷間の中央線を超えないよう安全クリップ
-          if (side === -1 && p.x > -0.009) { p.x = -0.009; projectToSurface(p, clothOff, 4); }
-          if (side ===  1 && p.x <  0.009) { p.x =  0.009; projectToSurface(p, clothOff, 4); }
-
-          pos.push(p.x, p.y, p.z);
-          // u=0(谷間側) -> u=1(脇側), v=0(下辺) -> v=1(上辺スカラップ)
-          uvs.push(u, v);
-
-          if (iv === 0 && iu % 4 === 0) wireCurvePts.push(p.clone());
-          if (iv === segV && iu === Math.round(segU * 0.86)) topAnchor.copy(p);
-          if (iv === 0 && iu === 0) innerBotAnchor.copy(p);
-          if (iv === 0 && iu === segU) outerBotAnchor.copy(p);
-          if (iv === Math.round(segV * 0.52) && iu === segU) outerTopAnchor.copy(p);
-        }
-      }
-
-      const row = segU + 1;
-      for (let iv = 0; iv < segV; iv++) {
-        for (let iu = 0; iu < segU; iu++) {
-          const a = iv * row + iu, b = a + 1, c = a + row, d = c + 1;
-          if (side === 1) idx.push(a, b, d, a, d, c);
-          else            idx.push(a, d, b, a, c, d);
-        }
-      }
-
-      geom.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      geom.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-      geom.setIndex(idx);
-      geom.computeVertexNormals();
-
-      const mesh = new THREE.Mesh(geom, braCupMaterial);
-      mesh.renderOrder = 2;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      braLayer.add(mesh);
-
-      // カップ下辺の立体アンダーワイヤー・パイピング帯
-      const wirePts = wireCurvePts.map((pt) => projectToSurface(pt.clone(), 0.0105, 5));
-      const wireMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePts), 32, 0.0072, 8, false),
-        strapMaterial
-      );
-      wireMesh.renderOrder = 3;
-      braLayer.add(wireMesh);
-
-      return { mesh, topAnchor, innerBotAnchor, outerBotAnchor, outerTopAnchor };
-    }
-
-    /** 肌表面に沿う「平たいサテンリボン（平紐）」ジオメトリを生成（円柱ではなく本物のブラ紐！） */
-    function createFlatRibbonOnSurface(rawPoints, width, offset, useCoreOnly = false) {
-      const curve = new THREE.CatmullRomCurve3(rawPoints);
-      const steps = 44;
-      const pts = curve.getPoints(steps);
-      const nVec = new THREE.Vector3();
-
-      // 肌表面へ厳密射影＋滑らかテンション補正
-      for (const pt of pts) {
-        if (useCoreOnly) projectToCoreTorso(pt, offset, 7);
-        else projectToSurface(pt, offset, 7);
-      }
-      for (let it = 0; it < 4; it++) {
-        for (let i = 1; i < pts.length - 1; i++) {
-          pts[i].x = pts[i-1].x * 0.25 + pts[i].x * 0.5 + pts[i+1].x * 0.25;
-          pts[i].y = pts[i-1].y * 0.25 + pts[i].y * 0.5 + pts[i+1].y * 0.25;
-          pts[i].z = pts[i-1].z * 0.25 + pts[i].z * 0.5 + pts[i+1].z * 0.25;
-          const d = useCoreOnly ? evalTorsoSDF(pts[i].x, pts[i].y, pts[i].z, false) : evalFullBodySDF(pts[i].x, pts[i].y, pts[i].z);
-          if (d < offset) {
-            if (useCoreOnly) projectToCoreTorso(pts[i], offset, 3);
-            else { evalSDFNormal(pts[i].x, pts[i].y, pts[i].z, nVec); pts[i].addScaledVector(nVec, (offset - d) * 1.05); }
-          }
-        }
-      }
-
-      const geom = new THREE.BufferGeometry();
-      const pos = [];
-      const uvs = [];
-      const idx = [];
-      const tang = new THREE.Vector3();
-      const binorm = new THREE.Vector3();
-
-      for (let i = 0; i <= steps; i++) {
-        const pt = pts[i];
-        if (i === 0) tang.subVectors(pts[1], pts[0]).normalize();
-        else if (i === steps) tang.subVectors(pts[steps], pts[steps - 1]).normalize();
-        else tang.subVectors(pts[i + 1], pts[i - 1]).normalize();
-
-        evalSDFNormal(pt.x, pt.y, pt.z, nVec);
-        binorm.crossVectors(tang, nVec).normalize();
-
-        const halfW = width * 0.5;
-        const pL = pt.clone().addScaledVector(binorm, -halfW);
-        const pR = pt.clone().addScaledVector(binorm,  halfW);
-        // 平紐の両端もわずかに肌から浮くよう安全オフセット
-        pos.push(pL.x, pL.y, pL.z, pR.x, pR.y, pR.z);
-        uvs.push(0, i / steps, 1, i / steps);
-      }
-
-      for (let i = 0; i < steps; i++) {
-        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-        idx.push(a, b, d, a, d, c);
-      }
-
-      geom.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      geom.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-      geom.setIndex(idx);
-      geom.computeVertexNormals();
-      return { geom, pts };
-    }
-
-    /** 中央ゴアの立体サテンリボン（添付画像の可愛いピンク小リボンを3D造形！） */
-    function createCenterSatinRibbon(posVec) {
-      const g = new THREE.Group();
-      g.position.copy(posVec);
-
-      // 中央のふっくら結び目
-      const knot = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.024, 0.016), ribbonMaterial);
-      knot.scale.set(1, 0.9, 0.85);
-      knot.renderOrder = 3;
-      g.add(knot);
-
-      // 左右のふっくらループ（曲線リボン）
-      for (const s of [-1, 1]) {
-        const loopCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(s * 0.006, 0.004, 0.004),
-          new THREE.Vector3(s * 0.036, 0.016, 0.013),
-          new THREE.Vector3(s * 0.050, 0.000, 0.008),
-          new THREE.Vector3(s * 0.036, -0.014, 0.006),
-          new THREE.Vector3(s * 0.006, -0.004, 0.002)
-        ]);
-        const loopMesh = new THREE.Mesh(new THREE.TubeGeometry(loopCurve, 18, 0.0075, 8, false), ribbonMaterial);
-        loopMesh.scale.set(1, 1.15, 0.55);
-        loopMesh.renderOrder = 3;
-        g.add(loopMesh);
-
-        // 斜め下に垂れるリボン端
-        const tailShape = new THREE.Shape();
-        tailShape.moveTo(0, 0);
-        tailShape.lineTo(0.014, 0);
-        tailShape.lineTo(0.015, -0.052);
-        tailShape.lineTo(0.007, -0.044);
-        tailShape.lineTo(0, -0.054);
-        tailShape.closePath();
-        const tailGeom = new THREE.ExtrudeGeometry(tailShape, { depth: 0.003, bevelEnabled: false });
-        const tail = new THREE.Mesh(tailGeom, ribbonMaterial);
-        tail.position.set(s * 0.003 - (s < 0 ? 0.012 : 0), -0.006, 0.003);
-        tail.rotation.z = s * 0.34;
-        tail.rotation.x = -0.10;
-        tail.renderOrder = 3;
-        g.add(tail);
-      }
-
-      braLayer.add(g);
-      return g;
-    }
-
-    /** サイドベルト（脇〜背中）＋背面3段ホック＋お揃いショーツ上端を造形 */
-    function createSideBandAndBack(cupL, cupR) {
-      const bandTopY = Math.min(cupL.outerTopAnchor.y, cupR.outerTopAnchor.y) - 0.02;
-      const bandBotY = Math.min(cupL.outerBotAnchor.y, cupR.outerBotAnchor.y);
-      const backBotY = bandBotY + 0.025;
-      const backTopY = backBotY + 0.115;
-
-      const uSeg = 64, vSeg = 14;
-      const geom = new THREE.BufferGeometry();
-      const pos = [], uvs = [], idx = [];
-      const p = new THREE.Vector3();
-
-      // 左脇 (ang ≈ 0.85*PI) -> 背中中央 (1.5*PI) -> 右脇 (2.15*PI)
-      for (let iv = 0; iv <= vSeg; iv++) {
-        const v = iv / vSeg;
-        for (let iu = 0; iu <= uSeg; iu++) {
-          const u = iu / uSeg;
-          const ang = THREE.MathUtils.lerp(Math.PI * 0.86, Math.PI * 2.14, u);
-          const backFactor = Math.sin(u * Math.PI);
-          const yBot = THREE.MathUtils.lerp(bandBotY, backBotY, backFactor);
-          const yTop = THREE.MathUtils.lerp(bandTopY, backTopY, backFactor);
-          const y = THREE.MathUtils.lerp(yBot, yTop, v);
-
-          p.set(Math.cos(ang) * 0.42, y, Math.sin(ang) * 0.28);
-          projectToCoreTorso(p, 0.0072, 8);
-          pos.push(p.x, p.y, p.z);
-          uvs.push(u * 2.5, v);
-        }
-      }
-
-      const row = uSeg + 1;
-      for (let iv = 0; iv < vSeg; iv++) {
-        for (let iu = 0; iu < uSeg; iu++) {
-          const a = iv * row + iu, b = a + 1, c = a + row, d = c + 1;
-          idx.push(a, d, b, a, c, d);
-        }
-      }
-      geom.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      geom.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-      geom.setIndex(idx);
-      geom.computeVertexNormals();
-
-      const bandMesh = new THREE.Mesh(geom, bandMaterial);
-      bandMesh.renderOrder = 1;
-      bandMesh.castShadow = true;
-      bandMesh.receiveShadow = true;
-      braLayer.add(bandMesh);
-
-      // 背中の小さな銀色 2列×3段ホック金具
-      const claspPos = projectToCoreTorso(new THREE.Vector3(0, (backBotY + backTopY) * 0.5, -0.26), 0.011, 7);
-      const claspGroup = new THREE.Group();
-      claspGroup.position.copy(claspPos);
-      for (let r = -1; r <= 1; r++) {
-        for (const sx of [-0.016, 0.016]) {
-          const hook = new THREE.Mesh(new THREE.TorusGeometry(0.006, 0.0018, 6, 12), metalMaterial);
-          hook.position.set(sx, r * 0.024, -0.002);
-          hook.renderOrder = 3;
-          claspGroup.add(hook);
-        }
-      }
-      braLayer.add(claspGroup);
-
-      // 左右の平たいサテン肩ストラップ＋小さなシルバー接続カン金具
-      for (const [side, cup] of [[-1, cupL], [1, cupR]]) {
-        const startPt = cup.topAnchor.clone();
-        // カップ上端の小さな長方形カン金具
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0028, 8, 18), metalMaterial);
-        ring.position.copy(startPt).add(new THREE.Vector3(0, 0.008, 0.006));
-        ring.scale.set(1.15, 0.72, 1);
-        ring.rotation.y = side * 0.25;
-        ring.renderOrder = 3;
-        braLayer.add(ring);
-
-        const backAttach = projectToCoreTorso(new THREE.Vector3(side * 0.145, backTopY - 0.01, -0.26), 0.010, 7);
-        const strapPts = [
-          startPt.clone().add(new THREE.Vector3(0, 0.014, 0.006)),
-          new THREE.Vector3(side * 0.285, 0.44, 0.17),
-          new THREE.Vector3(side * 0.275, 0.56, 0.02),
-          new THREE.Vector3(side * 0.225, 0.44, -0.17),
-          new THREE.Vector3(side * 0.175, 0.24, -0.23),
-          backAttach
-        ];
-        const { geom: strapGeom } = createFlatRibbonOnSurface(strapPts, 0.024, 0.0088, false);
-        const strapMesh = new THREE.Mesh(strapGeom, strapMaterial);
-        strapMesh.renderOrder = 3;
-        strapMesh.castShadow = true;
-        braLayer.add(strapMesh);
-
-        // 背中側のアジャスター金具
-        const adjPos = projectToCoreTorso(new THREE.Vector3(side * 0.185, 0.28, -0.23), 0.013, 7);
-        const adj = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.016, 0.005), metalMaterial);
-        adj.position.copy(adjPos);
-        adj.renderOrder = 3;
-        braLayer.add(adj);
-      }
-
-      // お揃いの下端ショーツ上縁（添付画像下端のチラ見えライン）
-      const sU = 96, sV = 10;
-      const sGeom = new THREE.BufferGeometry();
-      const sPos = [], sUv = [], sIdx = [];
-      for (let iv = 0; iv <= sV; iv++) {
-        const v = iv / sV;
-        for (let iu = 0; iu <= sU; iu++) {
-          const u = iu / sU;
-          const ang = u * Math.PI * 2;
-          const sinA = Math.sin(ang);
-          const yTop = -0.785 - (sinA > 0 ? Math.pow(sinA, 1.6) * 0.055 : 0);
-          const y = THREE.MathUtils.lerp(-0.84, yTop, v);
-          p.set(Math.cos(ang) * 0.45, y, sinA * 0.30);
-          projectToCoreTorso(p, 0.007, 7);
-          sPos.push(p.x, p.y, p.z);
-          sUv.push(u * 3, v);
-        }
-      }
-      const sRow = sU + 1;
-      for (let iv = 0; iv < sV; iv++) {
-        for (let iu = 0; iu < sU; iu++) {
-          const a = iv * sRow + iu, b = a + 1, c = a + sRow, d = c + 1;
-          sIdx.push(a, d, b, a, c, d);
-        }
-      }
-      sGeom.setAttribute("position", new THREE.Float32BufferAttribute(sPos, 3));
-      sGeom.setAttribute("uv", new THREE.Float32BufferAttribute(sUv, 2));
-      sGeom.setIndex(sIdx);
-      sGeom.computeVertexNormals();
-      const shortsMesh = new THREE.Mesh(sGeom, bandMaterial);
-      shortsMesh.renderOrder = 1;
-      braLayer.add(shortsMesh);
-    }
-
-    const cupL = createLaceBraCup(-1);
-    const cupR = createLaceBraCup(1);
-    // 谷間中央のリボン位置
-    const ribbonPos = new THREE.Vector3(
-      0,
-      (cupL.innerBotAnchor.y + cupR.innerBotAnchor.y) * 0.5 + 0.038,
-      Math.max(cupL.innerBotAnchor.z, cupR.innerBotAnchor.z) + 0.015
-    );
-    projectToSurface(ribbonPos, 0.016, 4);
-    createCenterSatinRibbon(ribbonPos);
-    createSideBandAndBack(cupL, cupR);
-
-    // =========================================================================
-    // 5. ダークブラウンの艶やかなロングヘア（約 135 本の立体 3D 毛束・2パス透過）
-    //    前垂れ毛束（添付画像そっくりに鎖骨・胸上部へ繊細に垂れる）＋豊かな後ろ髪
-    // =========================================================================
-    const hairTex = createHairStrandTextures();
-
-    // 2パス・ヘアマテリアル（透過ソート崩れゼロ＋毛先がフワッと透けるゲーム品質！）
-    const hairCoreMat = new THREE.MeshPhysicalMaterial({
-      map: hairTex.map,
-      alphaMap: hairTex.alphaMap,
-      normalMap: hairTex.normalMap,
-      normalScale: new THREE.Vector2(0.75, 0.75),
-      alphaTest: 0.42,
-      roughness: 0.38,
-      metalness: 0.06,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.34,
-      sheen: 0.45,
-      sheenColor: new THREE.Color(0x8e6752),
-      side: THREE.DoubleSide
-    });
-
-    const hairSoftMat = new THREE.MeshPhysicalMaterial({
-      map: hairTex.map,
-      alphaMap: hairTex.alphaMap,
-      normalMap: hairTex.normalMap,
-      normalScale: new THREE.Vector2(0.65, 0.65),
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.88,
-      roughness: 0.38,
-      metalness: 0.06,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.34,
-      sheen: 0.45,
-      sheenColor: new THREE.Color(0x8e6752),
-      side: THREE.DoubleSide
-    });
-
-    const animatedHairStrands = [];
+    // ブラ着せ替えカラーパレット定義
+    const BRA_THEMES = {
+      pink: {
+        name: '白×薄ピンク',
+        useOriginal: true,
+        ribbon: 0xf4b9cc,
+        strap: 0xf5c6d4,
+        trim: 0xf6d0dc,
+        metal: 0xdad7de,
+      },
+      white: {
+        name: 'ピュア白',
+        lowerTint: [0.99, 0.99, 1.00],
+        sheerTint: [0.99, 0.99, 1.00],
+        embTint:   [1.00, 1.00, 1.00],
+        bandTint:  [0.98, 0.98, 0.99],
+        ribbon: 0xfafafe,
+        strap: 0xfafafe,
+        trim: 0xf7f8fc,
+        metal: 0xe4e5ec,
+      },
+      black: {
+        name: 'シアー黒',
+        lowerTint: [0.11, 0.10, 0.13],
+        sheerTint: [0.13, 0.12, 0.15],
+        embTint:   [0.24, 0.22, 0.27],
+        bandTint:  [0.12, 0.11, 0.14],
+        ribbon: 0x1d1b22,
+        strap: 0x1e1c23,
+        trim: 0x18161d,
+        metal: 0xd9be8a,
+      },
+      blue: {
+        name: '水色レース',
+        lowerTint: [0.76, 0.89, 0.98],
+        sheerTint: [0.85, 0.93, 0.99],
+        embTint:   [1.00, 1.00, 1.00],
+        bandTint:  [0.78, 0.90, 0.98],
+        ribbon: 0x9acbf0,
+        strap: 0xb1d8f5,
+        trim: 0xc2e2f8,
+        metal: 0xdce2ea,
+      },
+      lavender: {
+        name: 'ラベンダー',
+        lowerTint: [0.86, 0.78, 0.96],
+        sheerTint: [0.91, 0.86, 0.98],
+        embTint:   [1.00, 0.99, 1.00],
+        bandTint:  [0.87, 0.80, 0.96],
+        ribbon: 0xc5a8ea,
+        strap: 0xd2bcf0,
+        trim: 0xdccaf5,
+        metal: 0xe2dce8,
+      },
+    };
 
     /**
-     * 3D 曲線からテーパー付き（毛先ほど細い）立体ヘアカード毛束を生成。
-     * すべての点をボディ SDF の外側へ安全押し出しするため、肌やブラへのめり込みゼロ！
+     * 元の白×薄ピンクレース画像からカラーテーマ別のCanvasテクスチャを生成
      */
-    function addHairStrand(ctrlPts, baseWidth, safeOffset, swayAmp) {
-      const curve = new THREE.CatmullRomCurve3(ctrlPts);
-      const segs = 22;
-      const pts = curve.getPoints(segs);
-      const nVec = new THREE.Vector3();
+    function buildRecoloredTexture(srcImage, themeKey, isCup) {
+      const cacheKey = `${themeKey}_${isCup ? 'cup' : 'band'}`;
+      if (themeTextureCache.has(cacheKey)) return themeTextureCache.get(cacheKey);
 
-      // 肌・ブラとの衝突回避（どの毛束も絶対に肌より safeOffset 以上外側を滑る！）
-      for (let i = 1; i < pts.length; i++) {
-        const d = evalFullBodySDF(pts[i].x, pts[i].y, pts[i].z);
-        if (d < safeOffset) {
-          evalSDFNormal(pts[i].x, pts[i].y, pts[i].z, nVec);
-          pts[i].addScaledVector(nVec, (safeOffset - d) + 0.004);
+      const w = srcImage.width || 1024;
+      const h = srcImage.height || 1024;
+      const cvs = document.createElement('canvas');
+      cvs.width = w; cvs.height = h;
+      const ctx = cvs.getContext('2d');
+      ctx.drawImage(srcImage, 0, 0, w, h);
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const th = BRA_THEMES[themeKey];
+
+      for (let i = 0; i < d.length; i += 4) {
+        const a = d[i + 3];
+        if (a < 2) continue;
+        const r = d[i] / 255;
+        const g = d[i + 1] / 255;
+        const b = d[i + 2] / 255;
+
+        // 元のテクスチャは「白糸刺繍 (彩度低・高明度)」と「ピンク生地 (R>G)」で綺麗に分離可能
+        const pinkness = Math.max(0, Math.min(1, (r - g) * 6.5));
+        const luma = 0.3 * r + 0.59 * g + 0.11 * b;
+
+        let tr, tg, tb;
+        if (isCup) {
+          // 刺繍（白）と生地（ピンク）を滑らかにブレンドしてリカラー
+          const baseT = (a < 235) ? th.sheerTint : th.lowerTint;
+          const embW = 1.0 - pinkness;
+          tr = (baseT[0] * pinkness + th.embTint[0] * embW) * (0.28 + 0.72 * luma);
+          tg = (baseT[1] * pinkness + th.embTint[1] * embW) * (0.28 + 0.72 * luma);
+          tb = (baseT[2] * pinkness + th.embTint[2] * embW) * (0.28 + 0.72 * luma);
+        } else {
+          const embW = 1.0 - pinkness;
+          tr = (th.bandTint[0] * pinkness + th.embTint[0] * embW) * (0.30 + 0.70 * luma);
+          tg = (th.bandTint[1] * pinkness + th.embTint[1] * embW) * (0.30 + 0.70 * luma);
+          tb = (th.bandTint[2] * pinkness + th.embTint[2] * embW) * (0.30 + 0.70 * luma);
         }
+
+        d[i]     = Math.max(0, Math.min(255, Math.round(tr * 255)));
+        d[i + 1] = Math.max(0, Math.min(255, Math.round(tg * 255)));
+        d[i + 2] = Math.max(0, Math.min(255, Math.round(tb * 255)));
       }
+      ctx.putImageData(imgData, 0, 0);
 
-      const geom = new THREE.BufferGeometry();
-      const pos = new Float32Array((segs + 1) * 2 * 3);
-      const restPos = new Float32Array((segs + 1) * 2 * 3);
-      const uvs = new Float32Array((segs + 1) * 2 * 2);
-      const idx = [];
+      const tex = new THREE.CanvasTexture(cvs);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.flipY = false; // glTF標準UV規約（flipY=false）に一致させる
+      tex.wrapS = isCup ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+      tex.wrapT = isCup ? THREE.ClampToEdgeWrapping : THREE.ClampToEdgeWrapping;
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      tex.needsUpdate = true;
+      themeTextureCache.set(cacheKey, tex);
+      return tex;
+    }
 
-      const tang = new THREE.Vector3();
-      const sideDir = new THREE.Vector3();
+    let currentBraTheme = 'pink';
+    let isClayMode = false;
+    let isWireMode = false;
 
-      for (let i = 0; i <= segs; i++) {
-        const t = i / segs;
-        const p = pts[i];
-        if (i === 0) tang.subVectors(pts[1], pts[0]).normalize();
-        else if (i === segs) tang.subVectors(pts[segs], pts[segs - 1]).normalize();
-        else tang.subVectors(pts[i + 1], pts[i - 1]).normalize();
+    function applyBraTheme(themeKey) {
+      currentBraTheme = themeKey;
+      const th = BRA_THEMES[themeKey];
+      if (!th) return;
 
-        evalSDFNormal(p.x, p.y, p.z, nVec);
-        sideDir.crossVectors(tang, nVec).normalize();
-        if (sideDir.lengthSq() < 0.01) sideDir.set(1, 0, 0);
-
-        // 根元から中間にかけてほどよく幅を保ち、毛先へスッと尖る優雅なシルエット
-        const taper = (1.0 - Math.pow(t, 1.55) * 0.72) * (0.85 + 0.15 * Math.sin(t * Math.PI));
-        const hw = baseWidth * 0.5 * taper;
-        // ほんのりアーチ状に曲げて立体感のある毛束に
-        const pL = p.clone().addScaledVector(sideDir, -hw);
-        const pR = p.clone().addScaledVector(sideDir,  hw);
-
-        const o = i * 6;
-        pos[o] = restPos[o] = pL.x; pos[o+1] = restPos[o+1] = pL.y; pos[o+2] = restPos[o+2] = pL.z;
-        pos[o+3] = restPos[o+3] = pR.x; pos[o+4] = restPos[o+4] = pR.y; pos[o+5] = restPos[o+5] = pR.z;
-
-        const uo = i * 4;
-        uvs[uo] = 0; uvs[uo+1] = 1 - t;
-        uvs[uo+2] = 1; uvs[uo+3] = 1 - t;
-      }
-
-      for (let i = 0; i < segs; i++) {
-        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-        idx.push(a, b, d, a, d, c);
-      }
-
-      geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      geom.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
-      geom.setIndex(idx);
-      geom.computeVertexNormals();
-
-      const coreMesh = new THREE.Mesh(geom, hairCoreMat);
-      coreMesh.castShadow = true;
-      coreMesh.renderOrder = 4;
-      const softMesh = new THREE.Mesh(geom, hairSoftMat);
-      softMesh.renderOrder = 5;
-      hairLayer.add(coreMesh, softMesh);
-
-      animatedHairStrands.push({
-        geom, pos, restPos, segs, swayAmp,
-        phase: Math.random() * Math.PI * 2
+      // カップのレーステクスチャ切替
+      parts.cups.forEach((mesh) => {
+        const origMat = originalMaterials.get(mesh);
+        if (!origMat) return;
+        if (th.useOriginal) {
+          origMat.map = themeTextureCache.get('orig_cup_map');
+        } else if (origCupColorImg) {
+          origMat.map = buildRecoloredTexture(origCupColorImg, themeKey, true);
+        }
+        origMat.needsUpdate = true;
       });
-    }
 
-    function buildLongHair() {
-      let hSeed = 91827;
-      const rnd = () => { hSeed = (hSeed * 16807) % 2147483647; return (hSeed - 1) / 2147483646; };
-
-      // 層 A-1: 向かって左肩〜胸上部へサラッと垂れる繊細な前寄り毛束（12本）
-      for (let i = 0; i < 12; i++) {
-        const f = i / 11;
-        const xStart = -0.175 - f * 0.08 + (rnd() - 0.5) * 0.025;
-        const zStart = 0.04 + (1 - f) * 0.04 + (rnd() - 0.5) * 0.02;
-        const len = 0.52 + rnd() * 0.24;
-        const xMid = xStart - 0.04 - f * 0.05 + (rnd() - 0.5) * 0.04;
-        const xEnd = xMid + (0.04 - f * 0.06) + (rnd() - 0.5) * 0.04;
-        const zMid = 0.14 + (1 - f) * 0.09 + rnd() * 0.03;
-        const zEnd = 0.22 + (1 - f) * 0.10 + rnd() * 0.04;
-
-        addHairStrand([
-          new THREE.Vector3(xStart, 1.02, zStart),
-          new THREE.Vector3(xStart - 0.02, 0.78, zStart + 0.04),
-          new THREE.Vector3(xMid, 0.56, zMid),
-          new THREE.Vector3(xEnd, 1.02 - len, zEnd)
-        ], 0.042 + rnd() * 0.028, 0.020 + rnd() * 0.015, 0.008);
-      }
-
-      // 層 A-2: 向かって右肩〜鎖骨・胸上部へ優雅に流れる前寄り毛束（添付画像そっくりに16本！）
-      for (let i = 0; i < 16; i++) {
-        const f = i / 15;
-        const xStart = 0.165 + f * 0.095 + (rnd() - 0.5) * 0.025;
-        const zStart = 0.05 + (1 - f) * 0.05 + (rnd() - 0.5) * 0.02;
-        const len = 0.56 + rnd() * 0.26;
-        const xMid = xStart - 0.02 + f * 0.05 + (rnd() - 0.5) * 0.045;
-        const xEnd = xMid - 0.06 + f * 0.08 + (rnd() - 0.5) * 0.045;
-        const zMid = 0.15 + (1 - f) * 0.10 + rnd() * 0.03;
-        const zEnd = 0.25 + (1 - f) * 0.10 + rnd() * 0.04;
-
-        addHairStrand([
-          new THREE.Vector3(xStart, 1.02, zStart),
-          new THREE.Vector3(xStart + 0.01, 0.78, zStart + 0.045),
-          new THREE.Vector3(xMid, 0.54, zMid),
-          new THREE.Vector3(xEnd, 1.02 - len, zEnd)
-        ], 0.044 + rnd() * 0.030, 0.022 + rnd() * 0.018, 0.009);
-      }
-
-      // 層 B: 両肩の後ろ〜脇の外側から覗く長いサイド＆バックレイヤー毛束（34本）
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 17; i++) {
-          const f = i / 16;
-          const x0 = side * (0.16 + f * 0.08);
-          const z0 = -0.02 - f * 0.10;
-          const dropY = -0.08 - rnd() * 0.34;
-          const flareX = side * (0.31 + f * 0.14 + rnd() * 0.07);
-          const midZ = -0.10 - f * 0.11 + (rnd() - 0.5) * 0.03;
-          const endZ = -0.15 - f * 0.10 + (rnd() - 0.5) * 0.04;
-
-          addHairStrand([
-            new THREE.Vector3(x0, 1.03, z0),
-            new THREE.Vector3(side * (0.24 + f * 0.08), 0.72, z0 - 0.03),
-            new THREE.Vector3(flareX, 0.34, midZ),
-            new THREE.Vector3(flareX * 0.96 + (rnd() - 0.5) * 0.04, dropY, endZ)
-          ], 0.068 + rnd() * 0.038, 0.024 + rnd() * 0.022, 0.011);
+      // サイドベルト切替
+      if (parts.band) {
+        const origMat = originalMaterials.get(parts.band);
+        if (origMat) {
+          if (th.useOriginal) {
+            origMat.map = themeTextureCache.get('orig_band_map');
+          } else if (origBandColorImg) {
+            origMat.map = buildRecoloredTexture(origBandColorImg, themeKey, false);
+          }
+          origMat.needsUpdate = true;
         }
       }
 
-      // 層 C: 背中の豊かなダークブラウン・ロングヘア本体（74本・内外2レイヤー）
-      for (let layer = 0; layer < 2; layer++) {
-        const count = layer === 0 ? 40 : 34;
-        for (let i = 0; i < count; i++) {
-          const u = (i / (count - 1)) * 2 - 1; // -1 .. +1
-          const ang = Math.PI * 1.5 + u * 0.85; // 背面側扇状分布
-          const rTop = 0.165 + layer * 0.024;
-          const x0 = Math.cos(ang) * rTop;
-          const z0 = Math.sin(ang) * rTop - 0.03;
-
-          const spreadX = u * (0.34 + layer * 0.05) + (rnd() - 0.5) * 0.04;
-          const waveX = Math.sin(u * 4.5 + layer * 1.4) * 0.032;
-          // 背中中央が最も長く、サイドへ向かって優雅なU字レイヤーカット
-          const endY = -0.34 + Math.abs(u) * 0.24 + (rnd() - 0.5) * 0.14 + layer * 0.06;
-          const zMid = -0.23 - layer * 0.032 + (rnd() - 0.5) * 0.025;
-          const zEnd = -0.25 - layer * 0.038 + (rnd() - 0.5) * 0.035;
-
-          addHairStrand([
-            new THREE.Vector3(x0, 1.03, z0),
-            new THREE.Vector3(spreadX * 0.65, 0.68, zMid + 0.02),
-            new THREE.Vector3(spreadX + waveX, 0.22, zMid),
-            new THREE.Vector3(spreadX * 0.95 - waveX * 0.7, endY, zEnd)
-          ], 0.078 + rnd() * 0.038, 0.022 + layer * 0.022, 0.012);
+      // リボン・ストラップ・トリム・金具カラー切替
+      const setTint = (mesh, hex) => {
+        if (!mesh) return;
+        const m = originalMaterials.get(mesh);
+        if (m && m.color) {
+          m.color.setHex(hex);
+          m.needsUpdate = true;
         }
-      }
+      };
+      setTint(parts.ribbon, th.ribbon);
+      setTint(parts.straps, th.strap);
+      setTint(parts.gore,   th.trim);
+      setTint(parts.wire,   th.trim);
+      setTint(parts.clasp,  th.trim);
+      setTint(parts.rings,  th.metal);
     }
 
-    buildLongHair();
-
-    // =========================================================================
-    // 6. UI コントロール（ブラデザイン着せ替え・視点プリセット・クレイ確認・背景切替）
-    // =========================================================================
-    const swatchesWrap = document.getElementById("braSwatches");
-    const infoSub = document.getElementById("infoSub");
-
-    function applyBraTheme(idx) {
-      currentTheme = BRA_THEMES[idx];
-      const nextTex = createLaceBraTextures(currentTheme);
-
-      braTextures.map.dispose();
-      braTextures.alphaMap.dispose();
-      braTextures.normalMap.dispose();
-      braTextures = nextTex;
-
-      braCupMaterial.map = braTextures.map;
-      braCupMaterial.alphaMap = braTextures.alphaMap;
-      braCupMaterial.normalMap = braTextures.normalMap;
-      braCupMaterial.needsUpdate = true;
-
-      ribbonMaterial.color.setHex(currentTheme.ribbonHex);
-      strapMaterial.color.setHex(currentTheme.strapHex);
-      bandMaterial.color.setHex(currentTheme.bandHex);
-      bandMaterial.normalMap = braTextures.normalMap;
-      bandMaterial.needsUpdate = true;
-      metalMaterial.color.setHex(currentTheme.metalHex);
-
-      swatchesWrap.querySelectorAll(".swatch").forEach((el, i) => {
-        el.classList.toggle("active", i === idx);
-      });
-      infoSub.textContent = `${currentTheme.name} · 素体/ブラ/髪 分離構造`;
-    }
-
-    BRA_THEMES.forEach((th, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "swatch" + (idx === 0 ? " active" : "");
-      btn.style.background = th.swatch;
-      btn.title = th.name;
-      btn.addEventListener("click", () => applyBraTheme(idx));
-      swatchesWrap.appendChild(btn);
-    });
-
-    // カメラ視点プリセット（滑らかトランジション）
+    // カメラプリセット（モデルを(0,0,0)中心に配置した後の相対座標）
     const CAM_PRESETS = {
-      ref:     { pos: [-0.62, 0.14, 2.38], target: [0.00, 0.13, 0.10] }, // 添付画像に最も近い3/4構図
-      front:   { pos: [ 0.00, 0.10, 2.48], target: [0.00, 0.08, 0.08] },
-      closeup: { pos: [-0.36, 0.18, 1.48], target: [0.00, 0.14, 0.16] },
-      side:    { pos: [-2.35, 0.12, 0.25], target: [0.00, 0.08, 0.05] },
-      back:    { pos: [ 0.00, 0.14,-2.48], target: [0.00, 0.08, 0.00] }
+      ref34:   { pos: [0.21, 0.025, 0.56],  tgt: [0.0, 0.012, 0.02] },
+      front:   { pos: [0.00, 0.015, 0.60],  tgt: [0.0, 0.008, 0.02] },
+      closeup: { pos: [0.11, 0.028, 0.35],  tgt: [0.0, 0.020, 0.05] },
+      side:    { pos: [-0.36, 0.020, 0.44], tgt: [0.0, 0.010, 0.01] },
+      back:    { pos: [0.00, 0.020, -0.62], tgt: [0.0, 0.008, -0.01] },
     };
 
     let camAnim = null;
-    const camBtns = document.querySelectorAll("[data-cam]");
-    camBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const key = btn.dataset.cam;
-        const p = CAM_PRESETS[key];
-        camBtns.forEach((b) => b.classList.toggle("active", b === btn));
-        controls.autoRotate = false;
-        autoRotBtn.classList.remove("active");
-        camAnim = {
-          goalPos: new THREE.Vector3(...p.pos),
-          goalTarget: new THREE.Vector3(...p.target)
-        };
+    function goToPreset(key, immediate = false) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      if (immediate) {
+        camera.position.set(...p.pos);
+        controls.target.set(...p.tgt);
+        controls.update();
+        camAnim = null;
+        return;
+      }
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...p.pos),
+        startTgt: controls.target.clone(),
+        endTgt: new THREE.Vector3(...p.tgt),
+        t: 0,
+      };
+    }
+
+    // GLBモデルロード
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      './assets/character.glb?v=3',
+      (gltf) => {
+        const root = gltf.scene;
+        // バウンディングボックスから中心を計算して原点へ綺麗に配置
+        const box = new THREE.Box3().setFromObject(root);
+        const center = box.getCenter(new THREE.Vector3());
+        root.position.sub(center);
+        scene.add(root);
+
+        let totalTris = 0;
+
+        root.traverse((obj) => {
+          if (!obj.isMesh) return;
+          const name = obj.name || '';
+          const geo = obj.geometry;
+          if (geo.index) totalTris += geo.index.count / 3;
+          else if (geo.attributes.position) totalTris += geo.attributes.position.count / 3;
+
+          // パーツ分類＆ゲーム向けPBRマテリアル仕上げ
+          if (name.includes('Body_Torso')) {
+            parts.body = obj;
+            // 素体：頂点カラーAO＋温かみのあるゲーム肌質感（Sheen付きPhysicalMaterial）
+            const skinMat = new THREE.MeshPhysicalMaterial({
+              color: 0xffffff,
+              vertexColors: Boolean(geo.attributes.color),
+              roughness: 0.44,
+              metalness: 0.0,
+              sheen: 0.22,
+              sheenColor: new THREE.Color(0xffe0d4),
+              sheenRoughness: 0.72,
+              reflectivity: 0.38,
+            });
+            obj.material = skinMat;
+            originalMaterials.set(obj, skinMat);
+          } else if (name.includes('Bra_Cup')) {
+            parts.cups.push(obj);
+            parts.braGroup.push(obj);
+            const mat = obj.material.clone();
+            mat.transparent = true;
+            mat.depthWrite = false;
+            mat.alphaTest = 0.01;
+            mat.side = THREE.DoubleSide;
+            mat.roughness = 0.50;
+            if (mat.normalScale) mat.normalScale.set(0.75, 0.75);
+            if (mat.map) {
+              mat.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+              if (!themeTextureCache.has('orig_cup_map')) {
+                themeTextureCache.set('orig_cup_map', mat.map);
+                origCupColorImg = mat.map.image;
+              }
+            }
+            obj.renderOrder = 2;
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else if (name.includes('Bra_Band')) {
+            parts.band = obj;
+            parts.braGroup.push(obj);
+            const mat = obj.material.clone();
+            mat.side = THREE.DoubleSide;
+            mat.roughness = 0.55;
+            if (mat.map) {
+              mat.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+              themeTextureCache.set('orig_band_map', mat.map);
+              origBandColorImg = mat.map.image;
+            }
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else if (name.includes('Bra_Ribbon')) {
+            parts.ribbon = obj;
+            parts.braGroup.push(obj);
+            const mat = obj.material.clone();
+            mat.roughness = 0.28;
+            obj.renderOrder = 3;
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else if (name.includes('Bra_Straps')) {
+            parts.straps = obj;
+            parts.braGroup.push(obj);
+            const mat = obj.material.clone();
+            mat.roughness = 0.34;
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else if (name.includes('Bra_Gore')) {
+            parts.gore = obj;
+            parts.braGroup.push(obj);
+            const mat = obj.material.clone();
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else if (name.includes('Bra_Wire')) {
+            parts.wire = obj;
+            parts.braGroup.push(obj);
+            const mat = obj.material.clone();
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else if (name.includes('Bra_Clasp')) {
+            parts.clasp = obj;
+            parts.braGroup.push(obj);
+            const mat = obj.material.clone();
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else if (name.includes('Bra_Rings')) {
+            parts.rings = obj;
+            parts.braGroup.push(obj);
+            const mat = obj.material.clone();
+            mat.metalness = 0.90;
+            mat.roughness = 0.22;
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else if (name.includes('Hair_Long')) {
+            parts.hair = obj;
+            const mat = obj.material.clone();
+            mat.side = THREE.DoubleSide;
+            mat.roughness = 0.44;
+            if (mat.normalScale) mat.normalScale.set(0.32, 0.32);
+            obj.material = mat;
+            originalMaterials.set(obj, mat);
+          } else {
+            originalMaterials.set(obj, obj.material);
+          }
+        });
+
+        statsEl.textContent = `11パーツ分離 GLB ／ 約 ${Math.round(totalTris / 1000)}k トライアングル（Dカップ素体＋レースブラ＋立体ヘア）`;
+        goToPreset('ref34', true);
+        progressFill.style.width = '100%';
+        setTimeout(() => loaderEl.classList.add('hidden'), 220);
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          const pct = Math.min(98, Math.round((xhr.loaded / xhr.total) * 100));
+          progressFill.style.width = `${pct}%`;
+          loaderText.textContent = `3Dキャラクターモデルを読み込み中... (${pct}%)`;
+        }
+      },
+      (err) => {
+        console.error('GLB読み込みエラー:', err);
+        loaderText.textContent = '3Dモデルの読み込みに失敗しました。リロードしてください。';
+      }
+    );
+
+    // --- UIイベント設定 ---
+    const panel = document.getElementById('control-panel');
+    const toggleBtn = document.getElementById('toggle-panel-btn');
+    document.getElementById('panel-header').addEventListener('click', () => {
+      panel.classList.toggle('collapsed');
+      toggleBtn.textContent = panel.classList.contains('collapsed') ? '▸' : '▾';
+    });
+
+    // カメラボタン
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        goToPreset(btn.dataset.cam);
       });
     });
 
-    controls.addEventListener("start", () => { camAnim = null; });
-
-    const autoRotBtn = document.getElementById("autoRotBtn");
-    controls.autoRotateSpeed = 1.6;
-    autoRotBtn.addEventListener("click", () => {
+    // 自動回転
+    const btnAutorot = document.getElementById('btn-autorot');
+    btnAutorot.addEventListener('click', () => {
       controls.autoRotate = !controls.autoRotate;
-      autoRotBtn.classList.toggle("active", controls.autoRotate);
-      camAnim = null;
+      btnAutorot.classList.toggle('active', controls.autoRotate);
     });
 
-    const hairToggleBtn = document.getElementById("hairToggleBtn");
-    hairToggleBtn.addEventListener("click", () => {
-      hairLayer.visible = !hairLayer.visible;
-      hairToggleBtn.classList.toggle("active", hairLayer.visible);
-      hairToggleBtn.textContent = hairLayer.visible ? "髪: ON" : "髪: OFF";
+    // ブラデザイン着せ替え
+    document.querySelectorAll('[data-bra]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-bra]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyBraTheme(btn.dataset.bra);
+      });
     });
 
-    let clayMode = false;
-    const clayBtn = document.getElementById("clayBtn");
-    clayBtn.addEventListener("click", () => {
-      clayMode = !clayMode;
-      clayBtn.classList.toggle("active", clayMode);
-      bodyMesh.material = clayMode ? clayMaterial : skinMaterial;
+    // 髪 ON/OFF
+    const btnHair = document.getElementById('btn-hair');
+    btnHair.addEventListener('click', () => {
+      if (!parts.hair) return;
+      parts.hair.visible = !parts.hair.visible;
+      btnHair.classList.toggle('active', parts.hair.visible);
+      btnHair.textContent = parts.hair.visible ? 'ロングヘア ON' : 'ロングヘア OFF';
     });
 
-    const BG_MODES = [
-      { cls: "", label: "背景: 白スタジオ", exp: 1.03, env: 0.44 },
-      { cls: "bg-gray", label: "背景: グレー", exp: 1.00, env: 0.40 },
-      { cls: "bg-dark", label: "背景: ダーク", exp: 0.96, env: 0.34 }
-    ];
-    let bgIdx = 0;
-    const bgBtn = document.getElementById("bgBtn");
-    bgBtn.addEventListener("click", () => {
-      bgIdx = (bgIdx + 1) % BG_MODES.length;
-      const m = BG_MODES[bgIdx];
-      document.body.className = m.cls;
-      bgBtn.textContent = m.label;
-      renderer.toneMappingExposure = m.exp;
-      scene.environmentIntensity = m.env;
+    // ブラ ON/OFF
+    const btnBra = document.getElementById('btn-bra');
+    btnBra.addEventListener('click', () => {
+      const next = !btnBra.classList.contains('active');
+      parts.braGroup.forEach((m) => { m.visible = next; });
+      btnBra.classList.toggle('active', next);
+      btnBra.textContent = next ? 'レースブラ ON' : 'レースブラ OFF';
     });
 
-    const dockEl = document.getElementById("dock");
-    const toggleUiBtn = document.getElementById("toggleUiBtn");
-    toggleUiBtn.addEventListener("click", () => {
-      const hidden = dockEl.classList.toggle("hidden");
-      toggleUiBtn.textContent = hidden ? "UI 表示" : "UI 隠す";
+    // クレイ確認モード
+    const btnClay = document.getElementById('btn-clay');
+    btnClay.addEventListener('click', () => {
+      isClayMode = !isClayMode;
+      btnClay.classList.toggle('active', isClayMode);
+      originalMaterials.forEach((origMat, mesh) => {
+        mesh.material = isClayMode ? clayMaterial : origMat;
+        mesh.material.wireframe = isWireMode;
+      });
     });
 
-    window.addEventListener("resize", () => {
+    // ワイヤーフレーム確認
+    const btnWire = document.getElementById('btn-wire');
+    btnWire.addEventListener('click', () => {
+      isWireMode = !isWireMode;
+      btnWire.classList.toggle('active', isWireMode);
+      originalMaterials.forEach((origMat, mesh) => {
+        mesh.material.wireframe = isWireMode;
+      });
+      clayMaterial.wireframe = isWireMode;
+    });
+
+    // 背景切替
+    document.querySelectorAll('[data-bg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-bg]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.classList.remove('bg-gray', 'bg-dark');
+        if (btn.dataset.bg === 'gray') document.body.classList.add('bg-gray');
+        if (btn.dataset.bg === 'dark') document.body.classList.add('bg-dark');
+      });
+    });
+
+    // リサイズ対応
+    window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // ローダー完了
-    document.getElementById("loader").classList.add("done");
-
-    // =========================================================================
-    // メインアニメーションループ（穏やかな呼吸＆毛先の繊細なゆらめき）
-    // =========================================================================
-    let lastTime = performance.now();
-
-    function animate(now) {
+    // アニメーションループ
+    function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      const tSec = now * 0.001;
-
-      // ごく自然な呼吸の揺らぎ
-      charRoot.position.y = Math.sin(tSec * 1.45) * 0.0055;
-
-      // 毛先のごく微細な空気ゆらめき
-      if (hairLayer.visible) {
-        for (let s = 0; s < animatedHairStrands.length; s++) {
-          const st = animatedHairStrands[s];
-          const wX = Math.sin(tSec * 1.3 + st.phase) * st.swayAmp;
-          const wZ = Math.cos(tSec * 1.05 + st.phase * 1.3) * st.swayAmp * 0.6;
-          for (let i = 2; i <= st.segs; i++) {
-            const f = (i / st.segs) * (i / st.segs);
-            const o = i * 6;
-            st.pos[o]     = st.restPos[o]     + wX * f;
-            st.pos[o + 2] = st.restPos[o + 2] + wZ * f;
-            st.pos[o + 3] = st.restPos[o + 3] + wX * f;
-            st.pos[o + 5] = st.restPos[o + 5] + wZ * f;
-          }
-          st.geom.attributes.position.needsUpdate = true;
-        }
-      }
-
       if (camAnim) {
-        const k = 1 - Math.exp(-8 * dt);
-        camera.position.lerp(camAnim.goalPos, k);
-        controls.target.lerp(camAnim.goalTarget, k);
-        if (camera.position.distanceTo(camAnim.goalPos) < 0.005) camAnim = null;
+        camAnim.t = Math.min(1, camAnim.t + 0.065);
+        const e = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, e);
+        controls.target.lerpVectors(camAnim.startTgt, camAnim.endTgt, e);
+        if (camAnim.t >= 1) camAnim = null;
       }
-
       controls.update();
       renderer.render(scene, camera);
     }
-
-    requestAnimationFrame(animate);
+    animate();
   </script>
 </body>
 </html>
